@@ -7,15 +7,40 @@
 **0.0.5** — sign, install, and manage iOS apps on your device.
 
 [![Release](https://img.shields.io/github/v/release/8yy/BatSign?style=for-the-badge)](https://github.com/8yy/BatSign/releases)
+[![Downloads](https://img.shields.io/github/downloads/8yy/BatSign/total?style=for-the-badge)](https://github.com/8yy/BatSign/releases)
 [![Platform](https://img.shields.io/badge/iOS-16.0%2B-grey?style=for-the-badge)](https://github.com/8yy/BatSign/releases)
 [![License](https://img.shields.io/badge/License-GPL--3.0-lightgrey?style=for-the-badge)](LICENSE)
 [![Telegram](https://img.shields.io/badge/Telegram-batsigner-26A5E4?style=for-the-badge)](https://t.me/batsigner)
 
 [Releases](https://github.com/8yy/BatSign/releases) · [Telegram](https://t.me/batsigner) · [Report a bug](https://github.com/8yy/BatSign/issues)
 
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset=".github/promo/readme-dark.png">
+    <source media="(prefers-color-scheme: light)" srcset=".github/promo/readme-light.png">
+    <img alt="BatSign — Your apps. Your way." src=".github/promo/readme-light.png">
+  </picture>
+</p>
+
 </div>
 
 BatSign is an on-device iOS signing workspace. It keeps your app sources, imported packages, signing certificates, and installation activity in one place — browse a source or import an IPA, review its install options, and sign it with your own certificate.
+
+## Screenshots
+
+<p align="center">
+  <img src=".github/promo/01-catalog.png" width="32%" alt="Browse and search app sources">
+  <img src=".github/promo/02-install-options.png" width="32%" alt="Set app icon, name, bundle ID, and install options">
+  <img src=".github/promo/03-certificates.png" width="32%" alt="Import a certificate and provisioning profile">
+</p>
+
+<details>
+<summary><b>Full overview</b></summary>
+<br>
+<p align="center">
+  <img src=".github/promo/overview.png" alt="BatSign overview">
+</p>
+</details>
 
 ## Features
 
