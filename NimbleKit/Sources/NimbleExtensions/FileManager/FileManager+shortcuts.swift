@@ -1,6 +1,6 @@
 //
 //  FileManager+bundle.swift
-//  Feather
+//  BatSign
 //
 //  Created by samara on 16.04.2025.
 //
@@ -57,11 +57,16 @@ extension FileManager {
 		let raw = base64.replacingOccurrences(of: " ", with: "+")
 		guard let data = Data(base64Encoded: raw) else { return nil }
 		let dir = self.temporaryDirectory.appendingPathComponent(UUID().uuidString + pathComponent)
-		try? data.write(to: dir)
+		// A URL scheme is not a file-transfer channel: cap the decoded blob so
+		// a multi-megabyte link cannot turn into a memory and disk spike, and
+		// fail the write honestly — returning a URL whose bytes never landed
+		// sends the caller on to a cryptic "password incorrect" downstream.
+		guard data.count <= 16 * 1024 * 1024,
+			  (try? data.write(to: dir)) != nil else { return nil }
 		return dir
 	}
 	
-	// FeatherTweak
+	// Stage an imported file under the given prefix.
 	public func moveAndStore(_ url: URL, with prepend: String, completion: @escaping (URL) -> Void) {
 		let destination = _getDestination(url, with: prepend)
 		
@@ -76,7 +81,7 @@ extension FileManager {
 		completion(url)
 	}
 	
-	// FeatherTweak
+	// Destination folder and final file path for a staged import.
 	private func _getDestination(_ url: URL, with prepend: String) -> (temp: URL, dest: URL) {
 		let tempDir = self.temporaryDirectory.appendingPathComponent("\(prepend)_\(UUID().uuidString)", isDirectory: true)
 		let destinationUrl = tempDir.appendingPathComponent(url.lastPathComponent)

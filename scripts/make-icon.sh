@@ -10,12 +10,12 @@
 #
 # Outputs, all 1024 × 1024:
 #
-#   Assets.xcassets/AppIcon.appiconset/feather.png        light
-#   Assets.xcassets/AppIcon.appiconset/feather_dark.png   dark
-#   Assets.xcassets/AppIcon.appiconset/feather_tint.png   tinted (greyscale)
-#   AppIcon.icon/Assets/feather.png                       the mark layer alone,
+#   Assets.xcassets/AppIcon.appiconset/batsign.png        light
+#   Assets.xcassets/AppIcon.appiconset/batsign_dark.png   dark
+#   Assets.xcassets/AppIcon.appiconset/batsign_tint.png   tinted (greyscale)
+#   AppIcon.icon/Assets/batsign.png                       the mark layer alone,
 #                                                         for Icon Composer
-#   feather_extension.png                                 the document icon
+#   batsign_document.png                                  the document icon
 #                                                         (512, the type the
 #                                                         Files app shows for
 #                                                         a signed .ipa)
@@ -23,7 +23,7 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-SOURCE="$ROOT/Feather/Backend/LiveActivity/DownloadActivityAttributes.swift"
+SOURCE="$ROOT/Shared/DownloadActivityAttributes.swift"
 WORK="$(mktemp -d)"
 trap 'rm -rf "$WORK"' EXIT
 
@@ -188,7 +188,7 @@ func write(_ image: CGImage, to path: String) throws {
 
 // MARK: - The set
 
-let resources = CommandLine.arguments.count > 1 ? CommandLine.arguments[1] : "Feather/Resources"
+let resources = CommandLine.arguments.count > 1 ? CommandLine.arguments[1] : "BatSign/Resources"
 
 let appearances: [Appearance] = [
 	Appearance(
@@ -250,11 +250,11 @@ for appearance in appearances {
 	}
 
 	if appearance.name == "icon-layer" {
-		try write(image, to: "\(resources)/AppIcon.icon/Assets/feather.png")
+	try write(image, to: "\(resources)/AppIcon.icon/Assets/batsign.png")
 	} else if appearance.name == "extension" {
-		try write(image, to: "\(resources)/feather_extension.png")
+	try write(image, to: "\(resources)/batsign_document.png")
 	} else {
-		try write(image, to: "\(resources)/Assets.xcassets/AppIcon.appiconset/feather\(appearance.name == "light" ? "" : "_\(appearance.name)").png")
+	try write(image, to: "\(resources)/Assets.xcassets/AppIcon.appiconset/batsign\(appearance.name == "light" ? "" : "_\(appearance.name)").png")
 	}
 }
 
@@ -268,7 +268,7 @@ swiftc -O -o "$WORK/make-icon" "$WORK/make-icon.swift"
 
 echo "==> drawing"
 cd "$ROOT"
-"$WORK/make-icon" "$ROOT/Feather/Resources"
+"$WORK/make-icon" "$ROOT/BatSign/Resources"
 
 echo "==> wrote"
-ls -la Feather/Resources/Assets.xcassets/AppIcon.appiconset/*.png Feather/Resources/AppIcon.icon/Assets/*.png Feather/Resources/feather_extension.png
+ls -la BatSign/Resources/Assets.xcassets/AppIcon.appiconset/*.png BatSign/Resources/AppIcon.icon/Assets/*.png BatSign/Resources/batsign_document.png

@@ -14,7 +14,7 @@ Any contributions should follow the [Code of Conduct](./CODE_OF_CONDUCT.md).
   - BatSign: GPLv3
   - AltSourceKit: MIT
   - NimbleKit: MIT 
-  - Zsign: MIT
+  - BatSign Engine: MIT/Apache-2.0 (see `BatSignEngine/LICENSE` and `BatSignEngine/LICENSE_LC`)
 - **Typo contributions are okay**, just make sure they are appropriate.
   - This includes localizations
 - **Code cleaning contributions are okay**.
@@ -28,17 +28,17 @@ Any contributions should follow the [Code of Conduct](./CODE_OF_CONDUCT.md).
 
 1. Clone repository
     ```sh
-    git clone https://github.com/8yy/BatSign --recursive
+    git clone https://github.com/8yy/BatSign
     ```
-    - `Zsign` is a submodule, recursive is required.
+    - All packages (`BatSignEngine/`, `IDeviceKitten/`, `NimbleKit/`, `AltSourceKit/`) are in-tree. No submodules to initialize.
 
 2. Opening with Xcode
     ```sh
-    cd BatSign && open Feather.xcworkspace
+    cd BatSign && open BatSign.xcworkspace
     ```
 
 #### Localizations
-- For localizations, you will need Xcode 26 or newer to edit the `Feather/Resources/Localizable.xcstrings` file, or some alternative software which allows you to edit an `.xcstrings` file. 
+- For localizations, you will need Xcode 26 or newer to edit the `BatSign/Resources/Localizable.xcstrings` file, or some alternative software which allows you to edit an `.xcstrings` file.
 - We use a newer format for convenience, but at a cost of less accessibility when it comes to actually editing it.
   - **Disclaimer: do NOT edit by hand.**
 - Some localizations were imported from V1, if they don't make sense please feel free to change them.
@@ -51,11 +51,12 @@ Any contributions should follow the [Code of Conduct](./CODE_OF_CONDUCT.md).
 - Make sure your contributions stay isolated in their own branch, and not `main`.
 - When contributing don't be afraid of any reviewers requesting changes or judging how you wrote something, it's all to keep the project clean and tidy.
 
-## Contributing to Zsign
+## Contributing to BatSign Engine
 
-When contributing to Zsign, head over to [khcrysalis/Zsign-Package](https://github.com/khcrysalis/Zsign-Package/tree/package) and make your contributions.
-
-Any contributions to here will be immediately updated to here, to keep things consistent.
+The signing engine lives in-tree at `BatSignEngine/` (Swift package with the
+`BatSignEngine` C++ target and the `BatSignEngineKit` Swift facade) — contribute to
+it directly in this repository. Its licenses remain in `BatSignEngine/LICENSE` and
+`BatSignEngine/LICENSE_LC`; keep those files untouched.
 
 ## Contributing to the wiki
 - If you want to add a page or suggest edits, make an issue with your proposed changes.

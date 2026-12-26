@@ -1,6 +1,6 @@
 //
 //  DownloadActivityAttributes.swift
-//  Feather
+//  BatSign
 //
 //  The shape of the live download status, shared by the app that publishes it
 //  and the widget extension that draws it in the Dynamic Island and on the Lock
@@ -96,6 +96,8 @@ struct DownloadActivityAttributes: ActivityAttributes {
 		/// Optional on purpose: a card left over from an older build of the app
 		/// decodes without it instead of failing to render at all.
 		var mode: String?
+		/// Carries the app preference into the extension without shared-default assumptions.
+		var skin: String? = nil
 
 		/// Where the light is, 0…1 round the card, advanced by the app a little on
 		/// every state it hands over.
@@ -132,6 +134,17 @@ struct DownloadActivityAttributes: ActivityAttributes {
 		/// Optional on purpose, like `mode`: a card left over from an older build
 		/// decodes without it and is taken at face value.
 		var progressKnown: Bool?
+
+		/// This app's place in a bulk run, when the card is one app of several:
+		/// app 2 of 5. Nil is any job that is not part of a run, and nil is also
+		/// what a card written by an older build decodes as.
+		///
+		/// Structured, not parsed out of `detail`, because the position must
+		/// survive the whole life of the app on the card — the stage ticks and
+		/// the install watcher replace `detail` with their own words and would
+		/// otherwise strip the count mid-run.
+		var runIndex: Int?
+		var runTotal: Int?
 	}
 
 	/// Stable identity for the activity: one per download, keyed by the store app
@@ -163,22 +176,42 @@ extension DownloadActivityAttributes.ContentState {
 		switch phase {
 		case .finished: return "100%"
 		case .failed: 	return "!"
-		default: 		return "\(Int((progress * 100).rounded()))%"
+		default: 		return "\(Int((clampedProgress * 100).rounded()))%"
 		}
 	}
 
 	/// The same, cut down to what the compact island can hold.
+	///
+	/// A bulk run answers a different question first — which app of how many —
+	/// so the counter wins the compact half whenever there is one. "2/5" is
+	/// three glyphs, inside the same bound as "100%", and it is the number the
+	/// person running five apps actually asks for; the per-app percentage lives
+	/// in the expanded card.
 	var compactText: String {
+		if let compact = runPositionCompact { return compact }
 		guard hasFraction, phase == .downloading || phase == .installing else {
 			return phase.compact
 		}
-		return "\(Int((progress * 100).rounded()))%"
+		return "\(Int((clampedProgress * 100).rounded()))%"
+	}
+
+	/// "2 of 5" — nil for any job that is not one app of a bulk run.
+	var runPosition: String? {
+		guard let runIndex, let runTotal, runTotal > 1 else { return nil }
+		return "\(runIndex) of \(runTotal)"
+	}
+
+	/// The same position in the three glyphs the compact island can hold.
+	var runPositionCompact: String? {
+		guard let runIndex, let runTotal, runTotal > 1 else { return nil }
+		return "\(runIndex)/\(runTotal)"
 	}
 
 	/// Clamped, because a progress value that is briefly out of range would make
 	/// the island's bar jump backwards.
 	var clampedProgress: Double {
-		min(max(progress, 0), 1)
+		guard progress.isFinite else { return 0 }
+		return min(max(progress, 0), 1)
 	}
 
 	/// The line under the bar. The mode is appended rather than replacing the
@@ -345,6 +378,7 @@ struct BatBadge: View {
 		BatMark()
 			.fill(color)
 			.frame(width: size, height: size)
+			.accessibilityHidden(true)
 	}
 }
 
@@ -518,6 +552,7 @@ struct BatGlow: View {
 			)
 			.frame(width: size, height: size)
 			.blur(radius: size / 8)
+			.accessibilityHidden(true)
 	}
 }
 
@@ -562,7 +597,7 @@ struct WaveRim<S: InsettableShape>: View {
 		// because the step takes twenty of those seconds to complete.
 		shape
 			.strokeBorder(BatAura.halo(phase, wave: wave, intensity: intensity), lineWidth: lineWidth)
-			.animation(.linear(duration: glide), value: wave)
+			.accessibilityHidden(true)
 	}
 }
 
@@ -600,11 +635,11 @@ struct WaveRail: View {
 						.opacity(intensity)
 						.frame(width: band)
 						.offset(x: travel * wave - band)
-						.animation(.linear(duration: glide), value: wave)
 				}
 				.clipShape(Capsule())
 		}
 		.frame(height: height)
+		.accessibilityHidden(true)
 	}
 }
 
@@ -630,11 +665,13 @@ struct AuraBar: View {
 	var known: Bool
 	var height: CGFloat = 6
 	var glide: Double = 0.9
+	@Environment(\.accessibilityReduceMotion) private var reduceMotion
 
 	var body: some View {
 		GeometryReader { geometry in
 			let span = max(geometry.size.width, 1)
-			let filled = max(span * min(max(progress, 0), 1), height)
+			let fraction = progress.isFinite ? min(max(progress, 0), 1) : 0
+			let filled = span * fraction
 
 			ZStack(alignment: .leading) {
 				Capsule().fill(Color.white.opacity(0.12))
@@ -674,10 +711,11 @@ struct AuraBar: View {
 						.offset(x: (span + span * 0.38) * wave - span * 0.38)
 				}
 			}
-			.animation(.linear(duration: glide), value: wave)
 			.clipShape(Capsule())
+			.animation(reduceMotion ? nil : .easeOut(duration: 0.35), value: fraction)
 		}
 		.frame(height: height)
+		.accessibilityHidden(true)
 	}
 }
 
@@ -730,7 +768,7 @@ struct AuroraField: View {
 			}
 			.frame(width: width, height: height)
 			.blur(radius: 20)
-			.animation(.easeInOut(duration: glide), value: wave)
 		}
+		.accessibilityHidden(true)
 	}
 }

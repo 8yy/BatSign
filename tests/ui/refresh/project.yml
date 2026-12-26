@@ -1,0 +1,24 @@
+name: BatSignRefreshAcceptance
+options:
+  deploymentTarget:
+    iOS: '18.0'
+targets:
+  RefreshAcceptanceTests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - RefreshAcceptanceUITests.swift
+      - FixtureConfiguration.swift
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: app.batsign.refreshacceptancetests
+        GENERATE_INFOPLIST_FILE: YES
+        CODE_SIGNING_ALLOWED: NO
+schemes:
+  RefreshAcceptanceTests:
+    build:
+      targets:
+        RefreshAcceptanceTests: all
+    test:
+      parallelizable: false
+      targets: [RefreshAcceptanceTests]

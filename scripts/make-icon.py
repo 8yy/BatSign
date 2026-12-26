@@ -23,7 +23,7 @@ from PIL import Image, ImageDraw, ImageFilter
 SIZE = 1024
 SS = 4  # supersample factor
 RESOURCES = os.path.join(os.path.dirname(os.path.abspath(__file__)),
-                         "..", "Feather", "Resources")
+                         "..", "BatSign", "Resources")
 OUT = os.path.join(RESOURCES, "Assets.xcassets", "AppIcon.appiconset")
 ICON_COMPOSER = os.path.join(RESOURCES, "AppIcon.icon")
 
@@ -32,7 +32,7 @@ ICON_COMPOSER = os.path.join(RESOURCES, "AppIcon.icon")
 # what iOS draws for an IPA in Files, in a share sheet and in AirDrop. It used
 # to be a stale copy of the old blue "S", which is exactly where old artwork
 # kept reappearing after the app icon itself had been replaced.
-EXTENSION_ICON = os.path.join(RESOURCES, "feather_extension.png")
+EXTENSION_ICON = os.path.join(RESOURCES, "batsign_document.png")
 EXTENSION_ICON_SIZE = 512
 
 # The same accent ramp the app uses.
@@ -190,7 +190,7 @@ def write_icon_composer(mark_width=0.78):
     )
     layer = Image.new("RGBA", (size, size), (255, 255, 255, 255))
     layer.putalpha(mask)
-    layer.save(os.path.join(assets, "feather.png"))
+    layer.save(os.path.join(assets, "batsign.png"))
 
     path = os.path.join(ICON_COMPOSER, "icon.json")
     with open(path) as fh:
@@ -199,14 +199,14 @@ def write_icon_composer(mark_width=0.78):
     for group in spec.get("groups", []):
         group["layers"] = [
             layer for layer in group.get("layers", [])
-            if layer.get("image-name") == "feather.png"
+            if layer.get("image-name") == "batsign.png"
         ]
 
     with open(path, "w") as fh:
         json.dump(spec, fh, indent=2)
         fh.write("\n")
 
-    print(f"AppIcon.icon/Assets/feather.png: mark layer rewritten")
+    print(f"AppIcon.icon/Assets/batsign.png: mark layer rewritten")
 
 
 def build(size, background, mark_colour, glow_colour):
@@ -246,13 +246,13 @@ def main():
     tinted = lambda s: vertical_gradient(s, (168, 168, 168), (74, 74, 74)).convert("RGBA")
 
     build(SIZE, normal, (255, 255, 255, 255), (255, 255, 255)).save(
-        os.path.join(OUT, "feather.png")
+        os.path.join(OUT, "batsign.png")
     )
     build(SIZE, dark, (255, 255, 255, 255), (120, 200, 255)).save(
-        os.path.join(OUT, "feather_dark.png")
+        os.path.join(OUT, "batsign_dark.png")
     )
     build(SIZE, tinted, (255, 255, 255, 255), None).save(
-        os.path.join(OUT, "feather_tint.png")
+        os.path.join(OUT, "batsign_tint.png")
     )
 
     # The type/URL icon, redrawn from the same mark so no surface in the system
@@ -263,12 +263,12 @@ def main():
 
     write_icon_composer()
 
-    for name in ("feather.png", "feather_dark.png", "feather_tint.png"):
+    for name in ("batsign.png", "batsign_dark.png", "batsign_tint.png"):
         im = Image.open(os.path.join(OUT, name))
         print(f"{name}: {im.size[0]}x{im.size[1]} {im.mode}")
 
     im = Image.open(EXTENSION_ICON)
-    print(f"feather_extension.png: {im.size[0]}x{im.size[1]} {im.mode}")
+    print(f"batsign_document.png: {im.size[0]}x{im.size[1]} {im.mode}")
 
 
 if __name__ == "__main__":

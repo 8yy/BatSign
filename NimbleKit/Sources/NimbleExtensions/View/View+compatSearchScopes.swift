@@ -1,6 +1,6 @@
 //
 //  View+compatSearchScopes.swift
-//  Feather
+//  BatSign
 //
 //  Created by samara on 27.04.2025.
 //

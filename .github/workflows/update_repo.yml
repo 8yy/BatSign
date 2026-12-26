@@ -7,46 +7,44 @@ on:
 jobs:
   build:
     runs-on: macos-latest
+    permissions:
+      contents: write
 
     steps:
-      - uses: actions/checkout@v3
+      - uses: actions/checkout@v4
         with:
           fetch-depth: 0
           ref: main
-
-      - name: Dependencies
-        run: brew install jq
+          persist-credentials: true
 
       - name: Update app-repo.json
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+          RELEASE_PUBLISHED_AT: ${{ github.event.release.published_at }}
+          REPOSITORY: ${{ github.repository }}
         run: |
-          TAG="${{ github.event.release.tag_name }}"
-          DATE="${{ github.event.release.published_at }}"
-          VERSION="${TAG#v}"
-
-          DOWNLOAD_URL="https://github.com/${{ github.repository }}/releases/download/${TAG}/BatSign.ipa"
-
-          SIZE=$(curl -sL "https://api.github.com/repos/${{ github.repository }}/releases/tags/$TAG" | jq -r '.assets[0].size')
-
-          jq \
-            --arg version "$VERSION" \
-            --arg date "$DATE" \
-            --arg url "$DOWNLOAD_URL" \
-            --argjson size "$SIZE" \
-            '
-            .apps[0].version = $version |
-            .apps[0].versionDate = $date |
-            .apps[0].size = ($size | tonumber) |
-            .apps[0].downloadURL = $url |
-            .apps[0].versions[0].version = $version |
-            .apps[0].versions[0].date = $date |
-            .apps[0].versions[0].size = ($size | tonumber) |
-            .apps[0].versions[0].downloadURL = $url
-            ' app-repo.json > tmp.json
-
-          mv tmp.json app-repo.json
+          set -euo pipefail
+          : "${RELEASE_TAG:?Missing release tag}"
+          : "${RELEASE_PUBLISHED_AT:?Missing release publication timestamp}"
+          : "${REPOSITORY:?Missing repository name}"
+          if [[ ! "$RELEASE_TAG" =~ ^v[0-9]+([.][0-9A-Za-z-]+)*$ ]]; then
+            echo "ERROR: refusing malformed release tag" >&2
+            exit 1
+          fi
+          if [[ "$RELEASE_PUBLISHED_AT" == "null" || -z "$RELEASE_PUBLISHED_AT" ]]; then
+            echo "ERROR: release has no publication timestamp" >&2
+            exit 1
+          fi
+          API_URL="https://api.github.com/repos/${REPOSITORY}/releases/tags/${RELEASE_TAG}"
+          DOWNLOAD_URL="https://github.com/${REPOSITORY}/releases/download/${RELEASE_TAG}/BatSign.ipa"
+          ./scripts/update-app-repo-metadata.sh app-repo.json "$API_URL" "$DOWNLOAD_URL" "$RELEASE_TAG" "$RELEASE_PUBLISHED_AT" "$GH_TOKEN"
 
       - name: Commit and push changes
+        env:
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
         run: |
+          set -euo pipefail
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
@@ -54,6 +52,6 @@ jobs:
 
           git diff --cached --quiet && echo "No changes" && exit 0
 
-          git commit -m "chore: update repo for ${{ github.event.release.tag_name }}"
+          git commit -m "chore: update repo for ${RELEASE_TAG}"
 
           git push origin main

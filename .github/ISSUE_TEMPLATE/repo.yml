@@ -1,5 +1,5 @@
 name: Create Repo Support Request
-description: Suggest a repository to be supported by Feather.
+description: Suggest a repository to be supported by BatSign.
 title: '[Repo Support] '
 labels:
   - enhancement
@@ -17,7 +17,7 @@ body:
 
         If possible link any reference guides you may have used when creating said repository.
 
-        If you haven't created the repository yourself but you want it to be supported, please do also link it below (only AltStore repositories will be used in Feather, no other repositories like you've seen in Scarlet, or APT repositories). 
+        If you haven't created the repository yourself but you want it to be supported, please do also link it below (BatSign supports AltStore-compatible source repositories, not APT repositories).
 
   - type: input
     id: repo

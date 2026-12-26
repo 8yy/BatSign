@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: build-${{ github.ref }}
@@ -20,7 +20,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
         with:
-          submodules: recursive
+          persist-credentials: false
 
       - name: Select Xcode
         run: |
@@ -60,18 +60,9 @@ jobs:
           xcodebuild -version
           xcodebuild -showsdks | grep -E "iphoneos"
 
-      - name: Set marketing version from tag
-        if: startsWith(github.ref, 'refs/tags/v')
+      - name: Build and package local QA IPA (ad-hoc; not for release)
         run: |
-          agvtool new-marketing-version "${GITHUB_REF_NAME#v}"
-
-      - name: Set build number (commit count, always increasing)
-        run: |
-          agvtool new-version -all "$(git rev-list --count HEAD)"
-
-      - name: Build (unsigned, iOS device)
-        run: |
-          make iphoneos
+          LEGACY_TLS_TEST_BUILD=0 ./scripts/make-ipa.sh packages/BatSign-QA-AdHoc-IPA.ipa
 
       - name: Package IPA
         run: |
@@ -81,18 +72,15 @@ jobs:
           /usr/libexec/PlistBuddy -c "Print CFBundleShortVersionString" "$APP/Info.plist"
           /usr/libexec/PlistBuddy -c "Print CFBundleIdentifier" "$APP/Info.plist"
 
-      - name: Upload artifact
+      - name: Upload QA artifact (not a release)
         uses: actions/upload-artifact@v4
         with:
-          name: BatSign-ipa
-          path: packages/BatSign.ipa
+          name: BatSign-QA-AdHoc-IPA
+          path: packages/BatSign-QA-AdHoc-IPA.ipa
           if-no-files-found: error
 
-      - name: Release (tags only)
+      - name: Block public release until distribution signing is configured
         if: startsWith(github.ref, 'refs/tags/v')
-        uses: softprops/action-gh-release@v2
-        with:
-          name: BatSign ${{ github.ref_name }}
-          files: packages/BatSign.ipa
-          generate_release_notes: true
-          fail_on_unmatched_files: true
+        run: |
+          echo "BLOCKED: public releases require a real Apple Distribution identity, a matching provisioning profile, and scripts/check-release-signing.sh passing against the signed app before BatSign.ipa can be published. This workflow only builds an ad-hoc QA artifact." >&2
+          exit 1

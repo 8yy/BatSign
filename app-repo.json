@@ -1,15 +1,15 @@
 {
   "name": "BatSign Source",
   "identifier": "com.batsign.repo",
-  "iconURL": "https://github.com/8yy/BatSign/raw/main/Feather/Resources/Assets.xcassets/AppIcon.appiconset/feather.png",
+  "iconURL": "https://github.com/8yy/BatSign/raw/main/BatSign/Resources/Assets.xcassets/AppIcon.appiconset/batsign.png",
   "website": "https://github.com/8yy/BatSign",
   "apps": [
     {
       "name": "BatSign",
       "bundleIdentifier": "app.batsign.ios",
       "developerName": "@ihateios",
-      "iconURL": "https://github.com/8yy/BatSign/raw/main/Feather/Resources/Assets.xcassets/AppIcon.appiconset/feather.png",
-      "localizedDescription": "BatSign is an on-device signing store with App Store-style automatic updates, background signing and certificate renewal. Built on the open-source Feather project.",
+      "iconURL": "https://github.com/8yy/BatSign/raw/main/BatSign/Resources/Assets.xcassets/AppIcon.appiconset/batsign.png",
+      "localizedDescription": "BatSign is an on-device iOS signing workspace with repository-based app discovery, signing, packaging, and automatic updates. Built on open-source components.",
       "subtitle": "Automatic signing store",
       "tintColor": "0a84ff",
       "versions": [

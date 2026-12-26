@@ -1,12 +1,42 @@
-.DS_Store
-packages
-Payload
-*UserInterfaceState.xcuserstate
-xcuserdata/
-deps
-cert.json
-_build
+# Build products and package caches
 build/
+_build/
+.build/
+.swiftpm/
+DerivedData/
+packages/
+Payload/
+*.ipa
+*.xcarchive
+*.xcresult
+*.dSYM/
 .simdebug/
 .simderived/
 .testharness/
+
+# Local Xcode and editor state
+.DS_Store
+xcuserdata/
+*.xcuserstate
+.vscode/
+
+# Local credentials and service state
+deps/
+cert.json
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+*.mobileprovision
+.wrangler/
+node_modules/
+__pycache__/
+*.pyc
+
+# Local backups and design experiments
+.backup-*/
+_preview/
+design-preview/

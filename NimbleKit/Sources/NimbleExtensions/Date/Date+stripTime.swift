@@ -1,6 +1,6 @@
 //
 //  Date+stripTime.swift
-//  Feather
+//  BatSign
 //
 //  Created by samara on 21.06.2025.
 //

@@ -1,0 +1,21 @@
+name: BatSignExperienceUITests
+options:
+  deploymentTarget:
+    iOS: '18.0'
+targets:
+  ExperienceUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [ExperienceUITests.swift]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: app.batsign.experienceuitests
+        GENERATE_INFOPLIST_FILE: YES
+        CODE_SIGNING_ALLOWED: NO
+schemes:
+  ExperienceUITests:
+    build:
+      targets:
+        ExperienceUITests: all
+    test:
+      targets: [ExperienceUITests]

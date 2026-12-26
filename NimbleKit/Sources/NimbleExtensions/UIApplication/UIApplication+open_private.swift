@@ -1,6 +1,6 @@
 //
 //  UIApplication+open.swift
-//  Feather
+//  BatSign
 //
 //  Created by samara on 21.04.2025.
 //
@@ -11,29 +11,23 @@ extension UIApplication {
 	/// Opens an app with an identifier
 	/// - Parameter identifier: Application identifier
 	nonisolated static public func openApp(with identifier: String) {
-		let classNameBase64 = "TFNBcHBsaWNhdGlvbldvcmtzcGFjZQ==" 			// LSApplicationWorkspace
-		let defaultSelectorBase64 = "ZGVmYXVsdFdvcmtzcGFjZQ=="     			// defaultWorkspace
-		let openSelectorBase64 = "b3BlbkFwcGxpY2F0aW9uV2l0aEJ1bmRsZUlEOg==" // openApplicationWithBundleID:
-		
-		guard
-			let classNameData = Data(base64Encoded: classNameBase64),
-			let defaultSelectorData = Data(base64Encoded: defaultSelectorBase64),
-			let openSelectorData = Data(base64Encoded: openSelectorBase64),
-			let className = String(data: classNameData, encoding: .utf8),
-			let defaultSelector = String(data: defaultSelectorData, encoding: .utf8),
-			let openSelector = String(data: openSelectorData, encoding: .utf8)
-		else {
-			return
-		}
-		
-		guard
-			let workspaceClass = NSClassFromString(className) as? NSObject.Type,
-			let workspace = workspaceClass.perform(NSSelectorFromString(defaultSelector))?.takeUnretainedValue()
-		else {
-			return
-		}
-		
-		_ = workspace.perform(NSSelectorFromString(openSelector), with: identifier)
+		_ = tryOpenApp(with: identifier)
+	}
+
+	/// Attempts a user-requested launch. Acceptance is not installation evidence.
+	nonisolated static public func tryOpenApp(with identifier: String) -> Bool {
+		guard !identifier.isEmpty,
+			let workspaceClass = NSClassFromString("LSApplicationWorkspace") as? NSObject.Type,
+			class_getClassMethod(workspaceClass, NSSelectorFromString("defaultWorkspace")) != nil,
+			let object = workspaceClass.perform(NSSelectorFromString("defaultWorkspace"))?.takeUnretainedValue() as? NSObject
+		else { return false }
+
+		let selector = NSSelectorFromString("openApplicationWithBundleID:")
+		guard object.responds(to: selector), let implementation = object.method(for: selector) else { return false }
+		// The private method returns scalar BOOL, never an Objective-C object.
+		typealias OpenApplication = @convention(c) (NSObject, Selector, NSString) -> ObjCBool
+		let openApplication = unsafeBitCast(implementation, to: OpenApplication.self)
+		return openApplication(object, selector, identifier as NSString).boolValue
 	}
 	
 	/// Where the installed app for a bundle identifier lives, or nil when the
@@ -272,17 +266,12 @@ extension UIApplication {
 			let workspace = workspaceClass.perform(NSSelectorFromString(defaultSelector))?.takeUnretainedValue()
 		else { return nil }
 
-		let result = workspace.perform(
-			NSSelectorFromString(progressSelector),
-			with: identifier,
-			with: synchronous
-		)?.takeUnretainedValue()
-
-		if let number = result as? Progress {
-			return number.fractionCompleted
-		}
-
-		return nil
+		guard let workspace = workspace as? NSObject else { return nil }
+		let selector = NSSelectorFromString(progressSelector)
+		guard workspace.responds(to: selector) else { return nil }
+		typealias Function = @convention(c) (AnyObject, Selector, NSString, Bool) -> Unmanaged<AnyObject>?
+		let function = unsafeBitCast(workspace.method(for: selector), to: Function.self)
+		return (function(workspace, selector, identifier as NSString, synchronous)?.takeUnretainedValue() as? Progress)?.fractionCompleted
 	}
 
 	/// Whether this device already has an app with the given bundle identifier.

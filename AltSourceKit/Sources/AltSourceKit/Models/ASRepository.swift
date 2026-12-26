@@ -1,6 +1,6 @@
 //
 //  Repository.swift
-//  Feather
+//  BatSign
 //
 //  Created by Lakhan Lothiyi on 19/04/2025.
 //
@@ -33,6 +33,8 @@ public struct ASRepository: Sendable, Decodable, Hashable, Identifiable {
 
 	// apps, news etc.
 	public var apps: [App]
+	/// Number of app records rejected while decoding this source's apps array.
+	public private(set) var rejectedAppCount: Int
 	public var featuredApps: [App.ID]?
 	public var news: [News]?
 
@@ -79,13 +81,12 @@ public struct ASRepository: Sendable, Decodable, Hashable, Identifiable {
 			forKey: .userInfo
 		)
 
-		let decodedApps = try container.decodeIfPresent([App].self, forKey: .apps)
-		guard
-			let apps = decodedApps,
-			!apps.isEmpty
-		else {
+		let decodedApps = try container.decode([DecodedApp].self, forKey: .apps)
+		let apps = decodedApps.compactMap(\.app)
+		self.rejectedAppCount = decodedApps.count - apps.count
+		guard decodedApps.isEmpty || !apps.isEmpty else {
 			throw NSError(
-				domain: "FeatherSources",
+				domain: "BatSignSources",
 				code: 44521,
 				userInfo: [
 					NSLocalizedDescriptionKey: "This source does not contain any apps."
@@ -97,6 +98,16 @@ public struct ASRepository: Sendable, Decodable, Hashable, Identifiable {
 		self.featuredApps =
 			try container.decodeIfPresent([App.ID].self, forKey: .featuredApps) ?? []
 		self.news = try container.decodeIfPresent([News].self, forKey: .news) ?? []
+	}
+
+	// Isolate failures to one array element; the required array and source schema
+	// still decode strictly. The wrapper also advances past null/scalar records.
+	private struct DecodedApp: Decodable {
+		let app: App?
+
+		init(from decoder: any Decoder) throws {
+			self.app = try? App(from: decoder)
+		}
 	}
 
 	public enum CodingKeys: String, CodingKey {
@@ -353,7 +364,7 @@ extension ASRepository {
 					forKey: .localizedDescription
 				)
 
-			self.iconURL = try container.decode(URL.self, forKey: .iconURL)
+			self.iconURL = try container.decodeIfPresent(URL.self, forKey: .iconURL)
 
 			self.tintColor =
 				try container.decodeIfPresent(Color.self, forKey: .tintColor)
@@ -393,7 +404,7 @@ extension ASRepository {
 				!marketplaceID.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
 			{
 				throw NSError(
-					domain: "FeatherSources",
+					domain: "BatSignSources",
 					code: 112789, userInfo: [NSLocalizedDescriptionKey: "AltStore PAL repositories aren't supported: \(id ?? "")"]
 				)
 			}

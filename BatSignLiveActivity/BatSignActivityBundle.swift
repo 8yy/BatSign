@@ -2,29 +2,21 @@
 //  BatSignActivityBundle.swift
 //  BatSignLiveActivity
 //
-//  The Live Activity for downloads: the Dynamic Island and Lock Screen side of
-//  the status the app publishes. Everything it draws comes from the state in the
-//  shared `DownloadActivityAttributes`, so it cannot disagree with the app.
+//  Bat-style pixel Live Activity: pixel sprites in every island presentation,
+//  with frame animation sampled locally by TimelineView. Sprite motion is
+//  intentionally independent of download progress and ActivityKit updates.
 //
 //  Four things are deliberate:
 //
-//  * The mark is the bat, in BatSign blue, in every presentation. A phase glyph
-//    that changes shape as the job moves is a different picture every two
-//    seconds, and the island is too small to learn a new one each time. The
-//    phase is carried by the light, the words and the keyline instead.
+//  * Pixel art is the live mark in compact, minimal, expanded, and Lock Screen
+//    presentations. Each phase uses its own authored frame set.
 //
 //  * Each region is sized to the region. The island's compact halves are one
 //    line tall; a `.title2` glyph or a padded percentage is what pushes a pill
 //    wider than the island it came out of.
 //
-//  * The light is a value, not an animation. A live activity is rendered as a
-//    snapshot, so nothing here loops; the travelling blues come out of
-//    `state.wavePhase`, which the app advances on the clock and re-sends while it
-//    has work in hand — once a second while bytes are moving, and on a slow beat
-//    while the job is silent. Each update repaints the light a little further
-//    round and a little further through its hues, and the implicit animation the
-//    light views carry turns the steps into a glide: short ones while the numbers
-//    are moving, one long twenty-second drift per beat while they are not.
+//  * Sprite timelines are local to WidgetKit and do not require extra ActivityKit
+//    pushes. iOS controls their cadence; every frame must also work as a still.
 //
 //  * Nothing on this card states a figure nobody measured. The bar fills only
 //    against a real fraction and passes a band of light through itself when there
@@ -89,6 +81,7 @@ var body: some WidgetConfiguration {
 				LockScreenStatusView(state: context.state, stale: context.isStale)
 					.activityBackgroundTint(Color.black.opacity(0.55))
 					.activitySystemActionForegroundColor(.white)
+					.widgetURL(URL(string: "batsign://activity"))
 			} dynamicIsland: { context in
 				let state = context.state
 				// Whether the app behind this card has stopped reporting. Every live
@@ -114,38 +107,36 @@ var body: some WidgetConfiguration {
 
 			return DynamicIsland {
 				DynamicIslandExpandedRegion(.leading) {
-					// Lit, not pasted on: the glow is the phase's own colour and
-					// it is the one part of the light that does not move, so the
-					// mark stays the still point the rest of the card turns on.
-					ZStack {
-						BatGlow(phase: state.phase, size: 32, intensity: 0.45)
-						BatBadge(size: 18)
-					}
-					.frame(width: 32, height: 32)
+				ActivityPhaseIcon(state: state, stale: stale)
+					.frame(width: 24, height: 20)
+					.accessibilityLabel("\(state.appName), \(state.phase.title)")
 					.padding(.leading, 2)
 				}
 
 				DynamicIslandExpandedRegion(.trailing) {
-					// The number claims the width its own glyphs need, whatever the
-					// region is offered. A percentage that is handed less room than it
-					// needs used to truncate to "6…" — the one figure on the card that
-					// must always be readable, cut in half by a layout it had no say
-					// in. `fixedSize` makes the text independent of the proposal: it
-					// draws "100%" at its own size rather than accepting a squeeze, and
-					// the scale factor is the fallback for a region narrower still.
-					Text(display.percentText)
-						.font(.system(.subheadline, design: .rounded).weight(.bold).monospacedDigit())
-						.foregroundStyle(BatAura.tint(state.phase))
-						.shadow(color: BatAura.tint(state.phase).opacity(0.45), radius: 4)
-						.lineLimit(1)
-						.fixedSize(horizontal: true, vertical: false)
-						.minimumScaleFactor(0.75)
-						.padding(.trailing, 2)
-						.islandFit("expandedTrailing")
+					// Show a number only when ActivityKit has a meaningful fraction.
+					Group {
+						if display.hasFraction {
+							Text(display.percentText)
+								.font(.system(.subheadline, design: .rounded).weight(.bold).monospacedDigit())
+								.foregroundStyle(BatAura.tint(state.phase))
+								.lineLimit(1)
+								.fixedSize(horizontal: true, vertical: false)
+								.minimumScaleFactor(0.8)
+								.accessibilityLabel("Progress")
+								.accessibilityValue(display.percentText)
+						} else {
+							Image(systemName: state.phase == .failed ? "xmark.circle.fill" : state.phase == .finished ? "checkmark.circle.fill" : "circle.dashed")
+								.font(.subheadline.weight(.semibold))
+								.foregroundStyle(BatAura.tint(state.phase))
+								.accessibilityHidden(true)
+						}
+					}
+					.islandFit("expandedTrailing")
 				}
 
 				DynamicIslandExpandedRegion(.center) {
-					VStack(alignment: .leading, spacing: 1) {
+					VStack(alignment: .leading, spacing: 2) {
 						// A long name shrinks a little before it is cut. The tail of a
 						// name is the least useful part of it, but "FitbittoAppleHeal…"
 						// is easier to place than "FitbittoAppleHealth 3.3.0 Pro @t…"
@@ -154,7 +145,7 @@ var body: some WidgetConfiguration {
 						Text(state.appName)
 							.font(.subheadline.weight(.semibold))
 							.lineLimit(1)
-							.minimumScaleFactor(0.7)
+							.minimumScaleFactor(0.8)
 						HStack(spacing: 4) {
 							// A dot in the phase's colour, so the phase is legible
 							// at a glance and in one place, the way the keyline and
@@ -162,6 +153,7 @@ var body: some WidgetConfiguration {
 							Circle()
 								.fill(BatAura.tint(state.phase))
 								.frame(width: 5, height: 5)
+								.accessibilityHidden(true)
 							Text(state.phase.title)
 								.font(.caption2)
 								.textCase(.uppercase)
@@ -174,7 +166,7 @@ var body: some WidgetConfiguration {
 				}
 
 				DynamicIslandExpandedRegion(.bottom) {
-					VStack(spacing: 6) {
+					VStack(alignment: .leading, spacing: 5) {
 						// A measured bar while there is a fraction, and a band of
 						// light crossing the track while there is not. Signing has
 						// no percentage, and a bar parked at 100% for its length
@@ -187,55 +179,41 @@ var body: some WidgetConfiguration {
 							height: 6,
 							glide: glide
 						)
+						.accessibilityElement(children: .ignore)
+						.accessibilityLabel("\(state.appName), \(state.phase.title)")
+						.accessibilityValue(display.hasFraction ? display.percentText : "In progress")
 
 						HStack(spacing: 6) {
-							Text(state.subtitle)
+							Text(stale ? "Waiting for BatSign…" : (state.subtitle.isEmpty ? state.phase.title : state.subtitle))
 								.font(.caption2)
 								.foregroundStyle(.secondary)
 								.lineLimit(1)
-								.minimumScaleFactor(0.8)
-							Spacer(minLength: 4)
-							if state.queued > 0 {
-								Text("+\(state.queued) more")
+								.truncationMode(.tail)
+							Spacer(minLength: 0)
+							// One app of a run says which one it is — "2 of 5" —
+							// which is the truer count of what is left than the
+							// old "+N", so the position wins when there is one.
+							if let position = state.runPosition {
+								Text(position)
+									.font(.caption2.weight(.semibold).monospacedDigit())
+									.foregroundStyle(.secondary)
+									.fixedSize(horizontal: true, vertical: false)
+									.accessibilityLabel("App \(position) in this run")
+							} else if state.queued > 0 {
+								Text("+\(state.queued)")
 									.font(.caption2.weight(.semibold))
 									.foregroundStyle(.secondary)
 									.fixedSize(horizontal: true, vertical: false)
+									.accessibilityLabel("\(state.queued) queued")
 							}
 						}
 
-						// The rail the light runs along, on the card's own bottom
-						// edge: the one place in the expanded island that is a long,
-						// still, horizontal line, which is what a travelling band
-						// needs to read as travel rather than as a flicker.
-						WaveRail(
-							phase: state.phase,
-							wave: state.wavePhase,
-							height: 2,
-							glide: glide
-						)
-						.padding(.top, 1)
 					}
 				}
 			} compactLeading: {
-				// The compact half is one line tall — 36.67 pt, and 7 pt of that is
-				// the island's own inset — so the mark is laid out to the width the
-				// region actually has, glow included.
-				//
-				// Glow included is the whole point. `BatGlow` is a blurred circle,
-				// and blur draws *outside* the frame it is given: a 24 pt glow
-				// carries its light roughly half again as far as its own edge, so
-				// the mark this used to draw reached well past the pill it sat in.
-				// The island clips at its own edge, which is why it read as a hard
-				// edge hanging off the island rather than as light. The glow is
-				// sized so its blurred footprint lands inside the 20 pt square, and
-				// the square is clipped to the mark's own circle so nothing can
-				// leave it whatever the phase does.
-				ZStack {
-					BatGlow(phase: state.phase, size: 11, intensity: 0.40)
-					BatBadge(size: 13)
-				}
-				.frame(width: 20, height: 20)
-				.clipShape(Circle())
+				ActivityPhaseIcon(state: state, stale: stale)
+					.frame(width: 24, height: 18)
+					.accessibilityLabel("\(state.appName), \(state.phase.title)")
 				.islandFit("compactLeading")
 			} compactTrailing: {
 				// The trailing half is bounded rather than merely small. Four
@@ -244,27 +222,30 @@ var body: some WidgetConfiguration {
 				// the bound, and the text scales rather than pushing at the island's
 				// edge. Nothing here is truncated: a squeezed label still reads, a
 				// clipped one does not.
-				Text(display.compactText)
+				Text(stale ? display.phase.compact : display.compactText)
 					.font(.system(size: 11, weight: .semibold, design: .rounded).monospacedDigit())
 					.lineLimit(1)
 					.minimumScaleFactor(0.85)
 					.frame(maxWidth: 31)
 					.foregroundStyle(BatAura.tint(state.phase))
+					.accessibilityLabel("\(state.appName), \(state.phase.title)")
+					.accessibilityValue(display.runPositionCompact ?? (display.hasFraction ? display.percentText : state.phase.title))
 					.islandFit("compactTrailing")
-			} minimal: {
-				// One glyph, for when another activity is sharing the island. The
-				// same bounded square as the compact half, so it cannot be the
-				// thing that does not fit.
-				ZStack {
-					BatGlow(phase: state.phase, size: 11, intensity: 0.35)
-					BatBadge(size: 13)
+				} minimal: {
+					// One glyph, for when another activity is sharing the island. The
+					// same bounded square as the compact half, so it cannot be the
+					// thing that does not fit.
+					// Keep the bat mark unchanged, but let VoiceOver distinguish a
+					// stale card from a job that is still reporting live state.
+						ActivityPhaseIcon(state: state, stale: stale)
+							.frame(width: 23, height: 18)
+							.accessibilityLabel(stale ? "BatSign background job, waiting for update" : "BatSign background job")
+							.accessibilityValue(stale ? "Waiting for BatSign to update" : "\(state.appName), \(state.phase.title)")
 				}
-				.frame(width: 20, height: 20)
-				.clipShape(Circle())
-			}
 			// The island's own edge. The light inside is the card's; this is the
 			// keyline the system draws around it, tinted to the phase so the edge
 			// and the bar agree about what is happening.
+			.widgetURL(URL(string: "batsign://activity"))
 			.keylineTint(BatAura.tint(state.phase))
 		}
 	}
@@ -274,11 +255,8 @@ var body: some WidgetConfiguration {
 
 private struct LockScreenStatusView: View {
 	let state: DownloadActivityAttributes.ContentState
-	/// Whether the system has marked this card stale — see the island above.
 	var stale: Bool = false
 
-	/// The state the number-bearing views read. A stale card shows its phase
-	/// rather than its last fraction, for the reason given at the island.
 	private var display: DownloadActivityAttributes.ContentState {
 		var copy = state
 		if stale { copy.progressKnown = false }
@@ -286,101 +264,212 @@ private struct LockScreenStatusView: View {
 	}
 
 	private var tint: Color { BatAura.tint(state.phase) }
-	private var glide: Double { BatAura.glide(state) }
 
 	var body: some View {
-		ZStack {
-			// The light as a place rather than an edge: three soft fields of the
-			// phase's blues, drifting on the same wave as the bar and the rim, so
-			// the card looks lit from within.
-			AuroraField(phase: state.phase, wave: state.wavePhase, glide: glide)
+		VStack(alignment: .leading, spacing: 10) {
+			HStack(alignment: .center, spacing: 12) {
+				ActivityPhaseIcon(state: state, stale: stale)
+					.frame(width: 44, height: 38)
+					.accessibilityHidden(true)
 
-			VStack(alignment: .leading, spacing: 11) {
-				HStack(alignment: .center, spacing: 12) {
-					ZStack {
-						RoundedRectangle(cornerRadius: 13, style: .continuous)
-							.fill(Color.white.opacity(0.07))
-						RoundedRectangle(cornerRadius: 13, style: .continuous)
-							.strokeBorder(Color.white.opacity(0.10), lineWidth: 0.5)
-						BatGlow(phase: state.phase, size: 36, intensity: 0.35)
-						BatBadge(size: 23)
-					}
-					.frame(width: 44, height: 44)
-
-					VStack(alignment: .leading, spacing: 3) {
-						Text(state.appName)
-							.font(.headline)
-							.lineLimit(1)
-							.minimumScaleFactor(0.75)
-						Text(state.phase.title)
-							.font(.caption)
-							.fontWeight(.medium)
-							.textCase(.uppercase)
-							.foregroundStyle(tint.opacity(0.95))
-							.lineLimit(1)
-							.minimumScaleFactor(0.8)
-					}
-
-					Spacer(minLength: 8)
-
-					// The figure keeps its room: the name beside it is the thing that
-					// gives way when the card is narrow, because a name that is cut is
-					// still the app's name and a percentage that is cut is not a number.
-					Text(display.percentText)
-						.font(.system(.title3, design: .rounded).weight(.bold).monospacedDigit())
+				VStack(alignment: .leading, spacing: 3) {
+					Text(state.appName)
+						.font(.headline)
+						.lineLimit(1)
+						.truncationMode(.tail)
+					Text(state.phase.title)
+						.font(.caption.weight(.medium))
 						.foregroundStyle(tint)
 						.lineLimit(1)
-						.fixedSize(horizontal: true, vertical: false)
-						.minimumScaleFactor(0.75)
-						.layoutPriority(1)
 				}
 
-				AuraBar(
-					phase: state.phase,
-					wave: state.wavePhase,
-					progress: display.clampedProgress,
-					known: display.hasFraction,
-					height: 7,
-					glide: glide
-				)
+				Spacer(minLength: 8)
 
-					HStack(spacing: 6) {
-						Text(state.subtitle)
-							.font(.caption2)
-							.foregroundStyle(.secondary)
-							.lineLimit(1)
-							.minimumScaleFactor(0.8)
-						Spacer(minLength: 4)
-						if state.queued > 0 {
-							Text("+\(state.queued) more")
-								.font(.caption2.weight(.semibold))
-								.foregroundStyle(.secondary)
-								.fixedSize(horizontal: true, vertical: false)
-						}
-					}
-
-				WaveRail(
-					phase: state.phase,
-					wave: state.wavePhase,
-					height: 2.5,
-					intensity: 0.7,
-					glide: glide
-				)
+				Text(display.hasFraction ? display.percentText : state.phase.title)
+					.font(.system(.title3, design: .rounded).weight(.bold).monospacedDigit())
+					.foregroundStyle(tint)
+					.lineLimit(1)
+					.minimumScaleFactor(0.8)
+					.layoutPriority(1)
+					.accessibilityLabel(display.hasFraction ? "Progress" : "Status")
+					.accessibilityValue(display.hasFraction ? display.percentText : state.phase.title)
 			}
-			.padding(15)
-		}
-		// The same light that runs round the island runs round the card, so the
-		// two presentations of one job look like one thing. Faint on purpose:
-		// this sits behind text the user is trying to read.
-		.overlay {
-			WaveRim(
-				shape: RoundedRectangle(cornerRadius: 22, style: .continuous),
+
+			AuraBar(
 				phase: state.phase,
 				wave: state.wavePhase,
-				lineWidth: 1,
-				intensity: 0.30,
-				glide: glide
+				progress: display.clampedProgress,
+				known: display.hasFraction,
+				height: 7,
+				glide: 0
 			)
+			.accessibilityElement(children: .ignore)
+			.accessibilityLabel("\(state.appName), \(state.phase.title)")
+			.accessibilityValue(display.hasFraction ? display.percentText : "In progress")
+
+			HStack(spacing: 6) {
+				Text(stale ? "Waiting for BatSign…" : (state.subtitle.isEmpty ? state.phase.title : state.subtitle))
+					.font(.caption)
+					.foregroundStyle(.secondary)
+					.lineLimit(1)
+					.truncationMode(.tail)
+				Spacer(minLength: 0)
+				if let position = state.runPosition {
+					Text(position)
+						.font(.caption.weight(.semibold).monospacedDigit())
+						.foregroundStyle(.secondary)
+						.accessibilityLabel("App \(position) in this run")
+				} else if state.queued > 0 {
+					Text("+\(state.queued)")
+						.font(.caption.weight(.semibold).monospacedDigit())
+						.foregroundStyle(.secondary)
+						.accessibilityLabel("\(state.queued) queued")
+				}
+			}
 		}
+		.padding(15)
+		.accessibilityElement(children: .contain)
+	}
+}
+
+// MARK: - Bat-style pixel artwork
+
+/// Hand-authored pixel frames are rendered inside the widget process. The
+/// TimelineView cadence is deliberately unrelated to download byte updates, so
+/// the sprite continues to animate while preparation, signing, or installation
+/// has no percentage to report and does not consume ActivityKit update budget.
+private enum PixelSpriteArt {
+	private static let downloading: [[String]] = [
+		["....XXXX....", "....XXXX....", "....XXXX....", "....XXXX....", "....XXXX....", "...XXXXXX...", "....XXXX....", ".....XX.....", "............", "...D....D...", "............"],
+		["............", "....XXXX....", "....XXXX....", "....XXXX....", "....XXXX....", "...XXXXXX...", "....XXXX....", ".....XX.....", "...D....D...", "............", "............"],
+		["............", "............", "....XXXX....", "....XXXX....", "....XXXX....", "...XXXXXX...", "....XXXX....", ".....XX.....", "...D....D...", "............", "............"],
+		["............", "............", "............", "....XXXX....", "...XXXXXX...", ".XXXXXXXXXX.", "..XXXXXXXX..", "..........D.", "............", "............", "............"]
+	]
+	private static let unpacking: [[String]] = [
+		["............", "....DDDD....", "...D....D...", "...D....D...", "..XXXXXXXX..", "..X.X..X.X..", "..X.X..X.X..", "..XXXXXXXX..", "............", "............"],
+		["............", "...D.DD.D...", "...D....D...", ".E.D....D.E.", "..XXXXXXXX..", "..X.X..X.X..", "..X.X..X.X..", "..XXXXXXXX..", "............", "............"],
+		["...D......D.", "....DD..DD..", ".....DDDD...", "..XXXXXXXX..", "..XXXXXXXX..", "..X.X..X.X..", "..X.X..X.X..", "..XXXXXXXX..", "............", "............"]
+	]
+	private static let signing: [[String]] = [
+		["............", "..XX....XX..", "..XXX..XXX..", "...XXXXXX...", "....XXXX....", "...XX..XX...", "..XX.EE.XX..", "..XXXXXXXX..", "....XXXX....", "............"],
+		["............", "...XX..XX...", "..XXXX.XXXX.", "..XXXXXXXX..", "...XXXXXX...", "....XXXX....", "..XX.EE.XX..", "...XXXXXX...", "....XXXX....", "............"],
+		["...XX....XX.", "..XXX....XXX", "...XXXXXXXX.", "....XXXX....", "...XX..XX...", "..XX....XX..", "..XX.EE.XX..", "...XXXXXX...", "....XXXX....", "............"]
+	]
+	private static let updating: [[String]] = [
+		["............", "..XX....XX..", ".XXXX..XXXX.", "..XXXXXXXX..", "...XXXXXX...", "....XXXX....", "..XX....XX..", ".XX......XX.", "............", "............"],
+		["............", ".XX......XX.", "..XX....XX..", "...XXXXXX...", "..XXXXXXXX..", ".XXXX..XXXX.", "..XX....XX..", "...XXXXXX...", "............", "............"]
+	]
+	private static let installing: [[String]] = [
+		["............", ".....XX.....", "...XXXXXX...", "..XXXXXXXX..", ".XX..XX..XX.", "....XXXX....", "....XXXX....", "....XXXX....", "............", "............"],
+		["............", "....XXXX....", "...XXXXXX...", "..XXXXXXXX..", ".XX..XX..XX.", "...XX..XX...", "....XXXX....", ".....XX.....", "............", "............"],
+		["....XXXX....", "...XXXXXX...", "..XX....XX..", "..XX....XX..", "..XXXXXXXX..", "....XXXX....", "....XXXX....", ".....XX.....", "............", "............"]
+	]
+	private static let finished: [[String]] = [
+		["............", "........XX..", ".......XX...", "XX....XX....", ".XX..XX......", "..XXXX.......", "...XX........", "............", "............"],
+		["............", "........XX..", "......XXX...", "XX...XXX.....", ".XX.XXX......", "..XXXX.......", "...XX........", "............", "............"]
+	]
+	private static let failed: [[String]] = [
+		["............", "..XX....XX..", "..XX....XX..", "....XXXX....", "....XXXX....", "............", "....XXXX....", "....XXXX....", "............", "............"],
+		["............", "...XX..XX...", "...XX..XX...", "....XXXX....", ".....XX.....", "............", "...XXXXXX...", "...XXXXXX...", "............", "............"]
+	]
+	private static let bat: [[String]] = [
+		["............", ".X........X.", ".XX......XX.", ".XXXX..XXXX.", "..XXXXXXXX..", "...XXXXXX...", "....XEEEX...", "....XXXXX..."],
+		["............", "............", ".X........X.", ".XXX....XXX.", ".XXXXXXXXXX.", "..XXXXXXXX..", "...XEEEEX...", "....XXXXX..."]
+	]
+
+	static func frames(for phase: DownloadActivityAttributes.ContentState.Phase) -> [[String]] {
+		switch phase {
+		case .downloading: return downloading
+		case .unpacking: return unpacking
+		case .signing: return signing
+		case .updating: return updating
+		case .installing: return installing
+		case .finished: return finished
+		case .failed: return failed
+		}
+	}
+
+	static func batFrames(for phase: DownloadActivityAttributes.ContentState.Phase) -> [[String]] {
+		phase == .failed ? failed : (phase == .finished ? finished : bat)
+	}
+}
+
+private enum BatPixelPalette {
+	static let pearl = Color(red: 0.84, green: 0.87, blue: 0.91)
+}
+
+private struct ActivityPhaseIcon: View {
+ let state: DownloadActivityAttributes.ContentState
+ var stale = false
+ @ViewBuilder var body: some View {
+  switch state.skin ?? "pixel" {
+  case "minimal":
+   GeometryReader { geometry in
+    Image(systemName: symbol)
+     .font(.system(size: min(geometry.size.width, geometry.size.height) * 0.82, weight: .semibold))
+     .foregroundStyle(BatAura.tint(state.phase))
+     .frame(maxWidth: .infinity, maxHeight: .infinity)
+   }
+  case "bat":
+   PixelSpriteView(frames: PixelSpriteArt.batFrames(for: state.phase), tint: BatAura.tint(state.phase), isActive: state.phase.isActive && !stale)
+  case "block":
+   GeometryReader { geometry in
+    Image(systemName: symbol)
+     .font(.system(size: min(geometry.size.width, geometry.size.height) * 0.6, weight: .bold))
+     .foregroundStyle(BatAura.tint(state.phase))
+     .frame(maxWidth: .infinity, maxHeight: .infinity)
+     .background(RoundedRectangle(cornerRadius: min(geometry.size.width, geometry.size.height) * 0.25).fill(BatAura.tint(state.phase).opacity(0.17)))
+   }
+  default:
+   PixelSpriteView(frames: PixelSpriteArt.frames(for: state.phase), tint: BatAura.tint(state.phase), isActive: state.phase.isActive && !stale)
+  }
+ }
+ private var symbol: String {
+  switch state.phase {
+  case .downloading: "arrow.down"
+  case .unpacking: "shippingbox"
+  case .signing: "signature"
+  case .updating: "arrow.triangle.2.circlepath"
+  case .installing: "arrow.down.app"
+  case .finished: "checkmark"
+  case .failed: "exclamationmark"
+  }
+ }
+}
+
+private struct PixelSpriteView: View {
+	let frames: [[String]]
+	let tint: Color
+	let isActive: Bool
+	var fps: Double = 4
+	@Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+	var body: some View {
+		TimelineView(.animation(minimumInterval: 1.0 / max(fps, 1), paused: !isActive || reduceMotion || frames.count < 2)) { timeline in
+			Canvas { context, size in
+				guard !frames.isEmpty,
+				      let columns = frames.flatMap({ $0 }).map(\.count).max(), columns > 0,
+				      let rows = frames.map(\.count).max(), rows > 0 else { return }
+				let frameIndex = !isActive || reduceMotion ? 0 : Int(timeline.date.timeIntervalSinceReferenceDate * max(fps, 1)) % frames.count
+				let frame = frames[frameIndex]
+				let scale = min(size.width / CGFloat(columns), size.height / CGFloat(rows))
+				let cell = max(0.5, floor(scale * 2) / 2)
+				let originX = (size.width - cell * CGFloat(columns)) / 2
+				let originY = (size.height - cell * CGFloat(rows)) / 2
+				for (r, row) in frame.enumerated() {
+					for (c, ch) in row.enumerated() where ch != "." {
+						let color: Color
+						switch ch {
+						case "E": color = BatPixelPalette.pearl
+						case "D": color = tint.opacity(0.45)
+						default: color = tint
+						}
+						let rect = CGRect(x: originX + CGFloat(c) * cell + 0.35, y: originY + CGFloat(r) * cell + 0.35, width: max(0.5, cell - 0.7), height: max(0.5, cell - 0.7))
+						context.fill(Path(rect), with: .color(color))
+					}
+				}
+			}
+		}
+		.accessibilityHidden(true)
 	}
 }

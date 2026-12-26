@@ -1,0 +1,20 @@
+//
+//  default.xcconfig
+//  Ventrica
+//
+//  Created by samsam on 2/5/26.
+//
+
+BATSIGN_PROJECT_VERSION=0.0.5
+BATSIGN_BUILD_NUMBER=65
+BATSIGN_PRODUCT_BUNDLE_IDENTIFIER=app.batsign.ios
+BATSIGN_DISAMBIGUATOR=${DEVELOPMENT_TEAM}
+
+AD_HOC_CODE_SIGNING_ALLOWED = YES
+
+// Install-location deployment applies to the Release device packaging path
+// only. Scoped to [config=Release] so Debug device/simulator builds into the
+// derived data products directory can never clobber — or be clobbered by —
+// the staged app a packaging run depends on.
+DEPLOYMENT_LOCATION[config=Release] = YES
+DSTROOT[config=Release] = $(SRCROOT)/_build/

@@ -1,11 +1,13 @@
+SHELL := /bin/bash
+
 NAME := BatSign
-SCHEME := Feather
+SCHEME := BatSign
 PLATFORMS := iphoneos maccatalyst
+BATSIGN_PROJECT_VERSION ?= $(shell sed -n 's/^BATSIGN_PROJECT_VERSION=//p' BatSign.xcconfig | head -1)
 
 TMP := $(TMPDIR)/$(NAME)
-CERT_JSON_URL := https://backloop.dev/pack.json
 
-.PHONY: all clean deps $(PLATFORMS)
+.PHONY: all clean $(PLATFORMS)
 
 all: $(PLATFORMS)
 
@@ -14,46 +16,24 @@ clean:
 	rm -rf packages
 	rm -rf Payload
 
-deps:
-	rm -rf deps || true
-	mkdir -p deps
-
-	-curl -fsSL "$(CERT_JSON_URL)" -o cert.json
-	@if [ -f cert.json ]; then \
-		jq -r '.cert' cert.json > deps/server.crt; \
-		jq -r '.key1, .key2' cert.json > deps/server.pem; \
-		jq -r '.info.domains.commonName' cert.json > deps/commonName.txt; \
-	fi
-
-
-$(PLATFORMS): deps
-	rm -rf _build
-
+$(PLATFORMS):
 	@if [ "$@" = "iphoneos" ]; then \
-		DEST="generic/platform=iOS"; \
+		./scripts/make-ipa.sh packages/BatSign-QA-AdHoc-IPA.ipa; \
 	else \
-		DEST="generic/platform=macOS,variant=Mac Catalyst"; \
-	fi; \
-	xcodebuild \
-		-project Feather.xcodeproj \
-		-scheme $(SCHEME) \
-		-configuration Release \
-		-destination "$$DEST" \
-		-derivedDataPath $(TMP)/$@ \
-		-skipPackagePluginValidation \
-		CODE_SIGNING_ALLOWED=NO \
-		ALWAYS_EMBED_SWIFT_STANDARD_LIBRARIES=NO
-
-	mkdir -p _build/Payload
-	cp -R _build/Applications/*.app _build/Payload/BatSign.app
-	chmod -R 0755 _build/Payload/BatSign.app
-	codesign --force --sign - --timestamp=none _build/Payload/BatSign.app
-	cp deps/* _build/Payload/BatSign.app/ || true
-
-	mkdir -p packages
-
-	@if [ "$@" = "iphoneos" ]; then \
-		ditto -c -k --sequesterRsrc --keepParent _build/Payload "packages/BatSign.ipa"; \
-	else \
-		ditto -c -k --sequesterRsrc --keepParent _build/Payload/BatSign.app "packages/BatSign_Catalyst.zip"; \
+		rm -rf _build; \
+		xcodebuild \
+			-project BatSign.xcodeproj \
+			-scheme $(SCHEME) \
+			-configuration Release \
+			-destination "generic/platform=macOS,variant=Mac Catalyst" \
+			-derivedDataPath $(TMP)/$@ \
+			-skipPackagePluginValidation \
+			BATSIGN_PROJECT_VERSION="$(BATSIGN_PROJECT_VERSION)" \
+			CODE_SIGNING_ALLOWED=NO \
+			ALWAYS_EMBED_SWIFT_STANDARD_LIBRARIES=NO; \
+		APP="$$(find _build/Applications -maxdepth 1 -name '*.app' -print -quit)"; \
+		test -n "$$APP"; \
+		if find "$$APP" -type f \( -name '*.pem' -o -name '*.key' -o -name '*.p12' -o -name '*.pfx' \) -print -quit | grep -q .; then echo 'Private key material found in Catalyst app' >&2; exit 1; fi; \
+		mkdir -p packages; \
+		ditto -c -k --sequesterRsrc --keepParent "$$APP" packages/BatSign_Catalyst.zip; \
 	fi

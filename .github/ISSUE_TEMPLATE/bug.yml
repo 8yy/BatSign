@@ -1,5 +1,5 @@
 name: Create Bug Report
-description: Report a bug or crash in Feather.
+description: Report a bug or crash in BatSign.
 title: '[Bug] '
 labels:
   - bug

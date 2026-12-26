@@ -27,7 +27,12 @@ extension Bundle {
 	
 	/// Get the executable name of the app
 	public var exec: String {
-		return object(forInfoDictionaryKey: "CFBundleExecutable") as? String ?? ""
+		if let raw = infoDictionary?["CFBundleExecutable"] as? String, !raw.isEmpty,
+		   URL(fileURLWithPath: raw).lastPathComponent == raw,
+		   FileManager.default.fileExists(atPath: bundleURL.appendingPathComponent(raw).path) {
+			return raw
+		}
+		return executableURL?.lastPathComponent ?? ""
 	}
 	
 	/// Get the "short" version of the app
@@ -42,7 +47,7 @@ extension Bundle {
 	/// Get the icon of the app
 	public var iconFileName: String? {
 		if
-			let icons = object(forInfoDictionaryKey: "CFBundleIcons") as? [String: Any],
+			let icons = infoDictionary?["CFBundleIcons"] as? [String: Any],
 			let primary = icons["CFBundlePrimaryIcon"] as? [String: Any],
 			let files = primary["CFBundleIconFiles"] as? [String],
 			let name = files.last
@@ -51,7 +56,7 @@ extension Bundle {
 		}
 		
 		if
-			let iPadIcons = object(forInfoDictionaryKey: "CFBundleIcons~ipad") as? [String: Any],
+			let iPadIcons = infoDictionary?["CFBundleIcons~ipad"] as? [String: Any],
 			let primary = iPadIcons["CFBundlePrimaryIcon"] as? [String: Any],
 			let files = primary["CFBundleIconFiles"] as? [String],
 			let name = files.last
@@ -60,27 +65,27 @@ extension Bundle {
 		}
 		
 		if
-			let iconFiles = object(forInfoDictionaryKey: "CFBundleIconFiles") as? [String],
+			let iconFiles = infoDictionary?["CFBundleIconFiles"] as? [String],
 			let name = iconFiles.last ?? iconFiles.first
 		{
 			return name
 		}
 		
 		if
-			let iPhoneIconFiles = object(forInfoDictionaryKey: "CFBundleIconFiles~iphone") as? [String],
+			let iPhoneIconFiles = infoDictionary?["CFBundleIconFiles~iphone"] as? [String],
 			let name = iPhoneIconFiles.last ?? iPhoneIconFiles.first
 		{
 			return name
 		}
 		
 		if
-			let iPadIconFiles = object(forInfoDictionaryKey: "CFBundleIconFiles~ipad") as? [String],
+			let iPadIconFiles = infoDictionary?["CFBundleIconFiles~ipad"] as? [String],
 			let name = iPadIconFiles.last ?? iPadIconFiles.first
 		{
 			return name
 		}
 		
-		if let iconFile = object(forInfoDictionaryKey: "CFBundleIconFile") as? String {
+		if let iconFile = infoDictionary?["CFBundleIconFile"] as? String {
 			return iconFile
 		}
 		
