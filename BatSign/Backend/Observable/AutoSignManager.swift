@@ -300,7 +300,10 @@ final class AutoSignManager: ObservableObject {
 		// button dismisses.
 		guard _shownOutcomes.isEmpty else { return }
 		guard let outcome = pendingOutcomes.first else { return }
-		guard canPresentAlert, BSTabSelection.shared.isImportPresentationReady else { return }
+		let selection = BSTabSelection.shared
+		guard canPresentAlert, selection.isImportPresentationReady,
+		      !selection.isImportFilePickerPresented,
+		      selection.pendingImportChoiceIDs.isEmpty else { return }
 		// The top of whatever is presented, and only if it is actually on a
 		// screen — `present` on a controller whose view is not in a window is
 		// how an alert goes missing without a trace.

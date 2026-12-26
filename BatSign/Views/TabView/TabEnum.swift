@@ -83,6 +83,9 @@ final class BSTabSelection: ObservableObject {
     /// Ephemeral root presentation permission, never restored from defaults.
     /// Root appeared + UIKit active + unlocked + protected data + lock cover dismissed.
     @Published var isImportPresentationReady = false
+    /// Files owns a modal presenter until its dismissal completes, not merely
+    /// until the document callback supplies URLs. Never restore this UI state.
+    @Published var isImportFilePickerPresented = false
     @Published private(set) var activityLibraryScope: String?
     @Published private(set) var activityLibraryRequest = UUID()
     /// A fresh request must also pop a detail when Library is already selected.

@@ -19,6 +19,7 @@ struct LibraryView: View {
 	private var _usesParentNavigation: Bool { embeddedInAppsHub || embeddedInActivity }
 	@ObservedObject private var _downloadManager = DownloadManager.shared
 	@ObservedObject private var _activityLog = ActivityLog.shared
+	@ObservedObject private var _externalImports = ExternalIPAImport.shared
 	@ObservedObject private var _autoSign = AutoSignManager.shared
 	@ObservedObject private var _bulkSign = BSBulkSign.shared
 	@StateObject var updateManager = UpdateManager.shared
@@ -30,7 +31,9 @@ struct LibraryView: View {
 	@State private var _selection: Set<String> = []
 
 	@State private var _selectedInfoAppPresenting: AnyApp?
-	@State private var _selectedSigningAppPresenting: AnyApp?
+	@State private var _selectedSigningAppPresenting: BSLibraryAppOptionsPresentation?
+	@State private var _selectedAdvancedSigningAppPresenting: AnyApp?
+	@State private var _pendingAppOptionsAction: (BSLibraryAppOptionsAction, AnyApp)?
 	@State private var _signingEditIDForDismissal: String?
 	@State private var _selectedInstallAppPresenting: AnyApp?
 	@State private var _showInstallStatus = false
@@ -195,6 +198,37 @@ extension LibraryView {
 	}
 
 	@ViewBuilder
+	private var _importRecoverySection: some View {
+		if !_externalImports.failedDeliveries.isEmpty {
+			DisclosureGroup("Imports Needing Attention (\(_externalImports.failedDeliveries.count))") {
+				VStack(alignment: .leading, spacing: WSSpacing.md) {
+					ForEach(_externalImports.failedDeliveries) { failure in
+						VStack(alignment: .leading, spacing: 8) {
+							Text(verbatim: failure.name)
+								.font(.subheadline.weight(.medium))
+							Text(verbatim: failure.reason)
+								.font(.footnote)
+								.foregroundStyle(.secondary)
+							HStack(spacing: 20) {
+								if failure.canRetry {
+									Button("Retry Import") { _externalImports.retry(id: failure.id) }
+								}
+								Button("Dismiss") { _externalImports.dismissFailure(id: failure.id) }
+							}
+							.buttonStyle(.plain)
+							.font(.subheadline.weight(.medium))
+							.frame(minHeight: 44)
+						}
+					}
+				}
+				.padding(.top, 8)
+			}
+			.font(.subheadline)
+			.accessibilityIdentifier("import-recovery")
+		}
+	}
+
+	@ViewBuilder
 	private var _activityLibrarySection: some View {
 		VStack(alignment: .leading, spacing: WSSpacing.md) {
 				Text("Library")
@@ -236,6 +270,7 @@ extension LibraryView {
 				ScrollView {
 						VStack(alignment: .leading, spacing: 20) {
 							_activitySection
+							_importRecoverySection
 							_activityLibrarySection
 						}
 					.padding(.horizontal, 16)
@@ -267,25 +302,6 @@ extension LibraryView {
 		}
 		.bsScreen()
 		.bsChrome()
-		.safeAreaInset(edge: .top) {
-			// The pull control is bounded; this reflects the real shared work and
-			// never replaces or disables library rows and their actions.
-			if updateManager.isChecking {
-				HStack(spacing: 8) {
-					ProgressView().controlSize(.small)
-					Text("Checking for updates… You can keep using your library.")
-				}
-				.font(.footnote)
-				.padding(8)
-				.frame(maxWidth: .infinity)
-				.accessibilityIdentifier("library-update-checking")
-			} else if updateManager.failedSourceCount > 0 {
-				Text("\(updateManager.failedSourceCount) sources unavailable. Previous update candidates may be stale.")
-					.font(.footnote)
-					.foregroundStyle(.secondary)
-					.padding(8)
-			}
-		}
 		.safeAreaInset(edge: .bottom) {
 			if _isSelecting && !embeddedInActivity {
 				BSBulkActionBar(
@@ -367,7 +383,17 @@ extension LibraryView {
 						_tabSelection.finishSigningEdit(id)
 						_signingEditIDForDismissal = nil
 					}
-				}) { app in
+					_finishAppOptionsDismissal()
+				}) { presentation in
+					LibraryAppOptionsView(
+						presentation: presentation,
+						hasUpdate: updateManager.update(for: presentation.app) != nil
+					) { action in
+						_pendingAppOptionsAction = (action, AnyApp(base: presentation.app))
+						_selectedSigningAppPresenting = nil
+					}
+				}
+				.sheet(item: $_selectedAdvancedSigningAppPresenting) { app in
 					SigningView(app: app.base)
 						.bsLiquidGlassSheet()
 				}
@@ -398,18 +424,23 @@ extension LibraryView {
 					.bsLiquidGlassSheet()
 				}
 
-			.sheet(isPresented: $_isImportingPresenting) {
+			.sheet(isPresented: $_isImportingPresenting, onDismiss: {
+				_tabSelection.isImportFilePickerPresented = false
+			}) {
 				FileImporterRepresentableView(
 					allowedContentTypes: [.ipa, .tipa],
 					allowsMultipleSelection: true,
 					onDocumentsPicked: { urls in
-						guard !urls.isEmpty else { return }
-							for url in urls {
-								_ = ExternalIPAImport.shared.receive(url)
-							}
+						for url in urls {
+							_ = ExternalIPAImport.shared.receive(url)
+						}
+						// Cancellation is a dismissal too. Import admission above
+						// retains provider access before the picker releases it.
+						_isImportingPresenting = false
 					}
 				)
 				.ignoresSafeArea()
+				.onAppear { _tabSelection.isImportFilePickerPresented = true }
 			}
 			// The link entry sheet: same presentation family as the chooser, so
 			// the two surfaces a user meets back to back read as one system.
@@ -489,7 +520,38 @@ extension LibraryView {
 			return
 		}
 		_signingEditIDForDismissal = id
-		_selectedSigningAppPresenting = AnyApp(base: result)
+		_selectedSigningAppPresenting = BSLibraryAppOptionsPresentation(app: result, startsOnInstallOptions: true)
+	}
+
+	private func _openAppOptions(_ app: any AppInfoPresentable, installOptions: Bool = false, installAsCopy: Bool = false) {
+		guard !_isSelecting, _selectedSigningAppPresenting == nil,
+		      _selectedAdvancedSigningAppPresenting == nil else { return }
+		BSHaptics.tap()
+		_selectedSigningAppPresenting = BSLibraryAppOptionsPresentation(
+			app: app, startsOnInstallOptions: installOptions, installAsCopy: installAsCopy
+		)
+	}
+
+	/// Never ask SwiftUI to replace a live menu sheet with an unrelated sheet.
+	private func _finishAppOptionsDismissal() {
+		guard let (action, wrapped) = _pendingAppOptionsAction else { return }
+		_pendingAppOptionsAction = nil
+		let app = wrapped.base
+		switch action {
+		case .info:
+			_selectedInfoAppPresenting = wrapped
+		case .update:
+			if let update = updateManager.update(for: app) { _startUpdateDownload(update) }
+		case .install:
+			_selectedInstallAppPresenting = wrapped
+		case .export:
+			_selectedInstallAppPresenting = AnyApp(base: app, archive: true)
+		case .advancedSigning:
+			_selectedAdvancedSigningAppPresenting = wrapped
+		case .remove:
+			if let identifier = app.identifier { BSInstallWatcher.shared.retireFromLibrary(identifier) }
+			Storage.shared.deleteApp(for: app)
+		}
 	}
 
 	private func _presentPendingSignedInstall() {
@@ -649,10 +711,9 @@ private struct LibraryActionPill: View {
 			.frame(minWidth: 68, minHeight: 30)
 			.accessibilityLabel(.localized("Installing"))
 		} else if _autoSign.isAutoSignEnabled {
-			// Automatic signing remains one direct action.
-			WSActionButton(title: "Get", systemImage: "arrow.down.circle") {
-				_autoSign.enqueue(app: app, reason: .autoSign)
-			}
+			// Manual Get always reviews the same per-app install choices,
+			// regardless of the background automatic-signing preference.
+			WSActionButton(title: "Get", systemImage: "arrow.down.circle", action: onGet)
 		} else {
 			HStack(spacing: 8) {
 				Button(action: onOptions) {
@@ -663,8 +724,8 @@ private struct LibraryActionPill: View {
 						.bsGlassCapsule(interactive: true)
 				}
 				.buttonStyle(.plain)
-				.accessibilityLabel("Signing options")
-				.accessibilityHint("Review the certificate and signing settings before signing this app.")
+.accessibilityLabel("App Options")
+					.accessibilityHint("Review install options and app actions. Advanced Signing is available separately.")
 				.accessibilityIdentifier("library-signing-options")
 
 				WSActionButton(title: "Get", systemImage: "arrow.down.circle", action: onGet)
@@ -867,10 +928,11 @@ extension LibraryView {
 				)
 		)
 		.contentShape(Rectangle())
-		.contextMenu {
-			if !_isSelecting {
-				_contextActions(app)
-			}
+		.onLongPressGesture(minimumDuration: 0.5) {
+			_openAppOptions(app)
+		}
+		.accessibilityAction(named: "App Options") {
+			_openAppOptions(app)
 		}
 		.animation(.snappy(duration: 0.2), value: _isSelecting)
 		.animation(.snappy(duration: 0.2), value: _selection)
@@ -889,82 +951,9 @@ extension LibraryView {
 			update: updateManager.update(for: app),
 			onUpdate: { _startUpdateDownload($0) },
 			onInstall: { _selectedInstallAppPresenting = AnyApp(base: app) },
-			onGet: {
-				guard !_autoSign.isAutoSignEnabled else { return }
-				let accepted = _autoSign.enqueue(app: app, reason: .autoSign, force: true)
-				if !accepted { _autoSign.reportInstallOutcome(title: app.name ?? "App", message: .localized("Couldn’t start signing. Check the app and certificate, then try again."), isFailure: true) }
-			},
-			onOptions: { _selectedSigningAppPresenting = AnyApp(base: app) }
+			onGet: { _openAppOptions(app, installOptions: true) },
+			onOptions: { _openAppOptions(app) }
 		)
-	}
-
-	@ViewBuilder
-	private func _contextActions(_ app: any AppInfoPresentable) -> some View {
-		Button {
-			_selectedInfoAppPresenting = AnyApp(base: app)
-		} label: {
-			Label("Get Info", systemImage: "info.circle")
-		}
-
-		if let update = updateManager.update(for: app) {
-			Button {
-				_startUpdateDownload(update)
-			} label: {
-				Label("Update", systemImage: "arrow.down.circle")
-			}
-		}
-
-		if app.isSigned {
-			Button {
-				_selectedInstallAppPresenting = AnyApp(base: app)
-			} label: {
-				Label("Install", systemImage: "square.and.arrow.down")
-			}
-			Button {
-				_selectedSigningAppPresenting = AnyApp(base: app)
-			} label: {
-				Label("Re-sign", systemImage: "signature")
-			}
-			Button {
-				BSHaptics.tap()
-				AutoSignManager.shared.cloneApp(app: app)
-			} label: {
-			Label("Clone App", systemImage: "plus.square.on.square")
-			}
-			Button {
-				_selectedInstallAppPresenting = AnyApp(base: app, archive: true)
-			} label: {
-				Label("Export", systemImage: "square.and.arrow.up")
-			}
-		} else {
-			Button {
-				_selectedInstallAppPresenting = AnyApp(base: app)
-			} label: {
-				Label("Install", systemImage: "square.and.arrow.down")
-			}
-			Button {
-				_selectedSigningAppPresenting = AnyApp(base: app)
-			} label: {
-				Label("Sign", systemImage: "signature")
-			}
-			Button {
-				BSHaptics.tap()
-				AutoSignManager.shared.cloneApp(app: app)
-			} label: {
-			Label("Clone App", systemImage: "plus.square.on.square")
-			}
-		}
-
-		Divider()
-
-		Button(role: .destructive) {
-			if let identifier = app.identifier {
-				BSInstallWatcher.shared.retireFromLibrary(identifier)
-			}
-			Storage.shared.deleteApp(for: app)
-		} label: {
-			Label("Remove", systemImage: "trash")
-		}
 	}
 
 	private func _emptyCard() -> some View {

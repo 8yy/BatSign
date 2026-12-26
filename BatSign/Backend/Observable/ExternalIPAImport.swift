@@ -12,7 +12,64 @@ final class ExternalIPAImport: ObservableObject {
 	@Published private(set) var completedImportID: String?
 	private var activeURLs: Set<URL> = []
 	private var activeIDs: Set<UUID> = []
+	private var sessionFailures: [UUID: DeliveryFailure] = [:]
+	private var reportedErrors: Set<String> = []
+	struct FailedDelivery: Identifiable {
+		let id: UUID
+		let name: String
+		let reason: String
+		let canRetry: Bool
+	}
+	@Published private(set) var failedDeliveries: [FailedDelivery] = []
 	private init() {}
+
+	/// User-requested retry only. Provider grants cannot be resurrected from a
+	/// stored path; an unavailable provider input must be shared again instead.
+	func retry(id: UUID) {
+		do {
+			guard var delivery = try Self.deliveries().first(where: { $0.id == id }),
+				!activeIDs.contains(id), !activeURLs.contains(URL(fileURLWithPath: delivery.sourcePath).standardizedFileURL),
+				Self.canRetry(delivery) else { return }
+			delivery.failure = nil
+			try Self.save(delivery)
+			sessionFailures.removeValue(forKey: id)
+			reportedErrors.remove(id.uuidString)
+			resume(delivery)
+			refreshFailures()
+		} catch { report(error, name: "Saved imports") }
+	}
+
+	/// Hides a history card, not its archive or its durable failed state.
+	func dismissFailure(id: UUID) {
+		do {
+			guard var delivery = try Self.deliveries().first(where: { $0.id == id }),
+				var failure = delivery.failure ?? sessionFailures[id] else { return }
+			failure.dismissed = true
+			delivery.failure = failure
+			try Self.save(delivery)
+			sessionFailures[id] = failure
+			refreshFailures()
+		} catch { report(error, name: "Saved imports") }
+	}
+
+	private func refreshFailures() {
+		do {
+			failedDeliveries = try Self.deliveries().compactMap { delivery in
+				guard let failure = delivery.failure ?? sessionFailures[delivery.id], !failure.dismissed else { return nil }
+				return FailedDelivery(id: delivery.id, name: delivery.name, reason: failure.reason,
+					canRetry: Self.canRetry(delivery))
+			}
+		} catch { report(error, name: "Saved imports") }
+	}
+
+	private nonisolated static func canRetry(_ delivery: Delivery) -> Bool {
+		guard delivery.failure?.retryAllowed != false else { return false }
+		if let archive = try? archive(for: delivery), FileManager.default.isReadableFile(atPath: archive.path) { return true }
+		let source = URL(fileURLWithPath: delivery.sourcePath)
+		return source.deletingLastPathComponent().standardizedFileURL == inboxDirectory()?.standardizedFileURL
+			&& delivery.sourceIdentity != nil && delivery.sourceIdentity == identity(of: source)
+			&& FileManager.default.isReadableFile(atPath: source.path)
+	}
 
 	/// Called by the existing root/scene activation hooks. Staged deliveries must
 	/// be recovered even when the original provider URL and Inbox are both gone.
@@ -24,9 +81,11 @@ final class ExternalIPAImport: ObservableObject {
 				if let expected = delivery.sourceIdentity, expected == Self.identity(of: source) {
 					claimedSources.insert(source.standardizedFileURL)
 				}
-				if !activeURLs.contains(source.standardizedFileURL) { resume(delivery) }
+				if delivery.failure == nil, sessionFailures[delivery.id] == nil,
+					!activeURLs.contains(source.standardizedFileURL) { resume(delivery) }
 			}
 		} catch { report(error, name: "Saved imports") }
+		refreshFailures()
 		guard let inbox = Self.inboxDirectory() else { return }
 		let urls = (try? FileManager.default.contentsOfDirectory(
 			at: inbox, includingPropertiesForKeys: [.contentModificationDateKey, .isRegularFileKey],
@@ -57,11 +116,17 @@ final class ExternalIPAImport: ObservableObject {
 				}.value
 				activeURLs.remove(source)
 				importingCount = max(0, importingCount - 1)
-				resume(delivery)
+				if delivery.failure == nil {
+					sessionFailures.removeValue(forKey: delivery.id)
+					resume(delivery)
+				}
+				refreshFailures()
 			} catch {
 				activeURLs.remove(source)
 				importingCount = max(0, importingCount - 1)
-				report(error, name: source.lastPathComponent)
+				if let staged = error as? StagingFailure {
+					recordFailure(staged.underlying, delivery: staged.delivery)
+				} else { report(error, name: source.lastPathComponent) }
 			}
 		}
 		return true
@@ -124,17 +189,36 @@ final class ExternalIPAImport: ObservableObject {
 	private func finish(_ delivery: Delivery, error: Error?) {
 		activeIDs.remove(delivery.id)
 		importingCount = max(0, importingCount - 1)
-		if let error { report(error, name: delivery.name); return }
+		if let error { recordFailure(error, delivery: delivery); return }
+		sessionFailures.removeValue(forKey: delivery.id)
+		refreshFailures()
 		// The queued options sheet is the success confirmation. A UIKit alert
 		// here can occupy its presenter and prevent that sheet from appearing.
 		BSHaptics.success()
 	}
 
-	private func report(_ error: Error, name: String) {
-		Self.log.error("import failed: \(error.localizedDescription, privacy: .public)")
-		AutoSignManager.shared.reportInstallOutcome(
-			title: "Import failed", message: "\(name): \(error.localizedDescription) The original or owned archive has not been deleted.", isFailure: true
-		)
+	private func recordFailure(_ error: Error, delivery: Delivery) {
+		guard sessionFailures[delivery.id] == nil, delivery.failure == nil else { return }
+		var saved = delivery
+		let reason = "\(error.localizedDescription) The original or owned archive has not been deleted. Retry from Activity when available, or share the file again from Telegram or Files."
+		let retryAllowed: Bool
+		if case ExternalImportError.notAPackage = error { retryAllowed = false } else { retryAllowed = true }
+		let failure = DeliveryFailure(reason: reason, dismissed: false, retryAllowed: retryAllowed)
+		saved.failure = failure
+		sessionFailures[delivery.id] = failure
+		do { try Self.save(saved) }
+		catch { Self.log.error("could not persist import failure: \(error.localizedDescription, privacy: .private)") }
+		report(error, name: delivery.name, key: delivery.id.uuidString, detail: reason)
+		refreshFailures()
+	}
+
+	private func report(_ error: Error, name: String, key: String? = nil, detail: String? = nil) {
+		Self.log.error("import failed: \(error.localizedDescription, privacy: .private)")
+		if let key = key ?? (name == "Saved imports" ? "\(name):\(error.localizedDescription)" : nil),
+			!reportedErrors.insert(key).inserted { return }
+		// Import errors belong in recoverable Activity history, never the launch
+		// modal queue. A failed delivery is not a successful or discarded import.
+		ActivityLog.shared.log(.failed, app: name, detail: detail ?? "\(error.localizedDescription) The original or owned archive has not been deleted. Share the file again from Telegram or Files.")
 	}
 
 	// MARK: - Bounded, app-owned ledger
@@ -147,12 +231,25 @@ final class ExternalIPAImport: ObservableObject {
 		let created: Date
 	}
 
+	private struct DeliveryFailure: Codable {
+		let reason: String
+		var dismissed: Bool
+		let retryAllowed: Bool?
+	}
+
 	private struct Delivery: Codable {
 		let id: UUID
 		let name: String
 		let sourcePath: String
-		let sourceIdentity: SourceIdentity?
+		var sourceIdentity: SourceIdentity?
 		let archiveName: String
+		// Optional for ledgers written before failed deliveries were explicit.
+		var failure: DeliveryFailure? = nil
+	}
+
+	private struct StagingFailure: Error {
+		let delivery: Delivery
+		let underlying: Error
 	}
 
 	private nonisolated static func identity(of url: URL) -> SourceIdentity? {
@@ -215,7 +312,7 @@ final class ExternalIPAImport: ObservableObject {
 				// One corrupt record must not block other deliveries. Preserve its
 				// bytes outside the replay root; never delete it as stale staging.
 				try? quarantine(entry)
-				log.error("preserved unreadable delivery: \(error.localizedDescription, privacy: .public)")
+				log.error("preserved unreadable delivery: \(error.localizedDescription, privacy: .private)")
 			}
 		}
 		return result
@@ -237,35 +334,54 @@ final class ExternalIPAImport: ObservableObject {
 	private nonisolated static func stage(_ source: URL) throws -> Delivery {
 		let fm = FileManager.default
 		let existing = try deliveries()
-		if let identity = identity(of: source), let saved = existing.first(where: {
-			$0.sourcePath == source.path && $0.sourceIdentity == identity
-		}) { return saved }
-		guard existing.count < 1024 else { throw ExternalImportError.ledgerFull }
-		let id = UUID(), folder = try directory(for: id)
+		let sourceIdentity = identity(of: source)
+		let saved = existing.first { $0.sourcePath == source.path && $0.sourceIdentity == sourceIdentity }
+		if let saved {
+			if saved.failure?.retryAllowed == false { return saved }
+			// Duplicate cold/warm URL callbacks are acknowledgements of the same
+			// delivery, including a missing provider URL with no file identity.
+			if saved.failure == nil || sourceIdentity == nil { return saved }
+			if let ready = try? archive(for: saved), fm.isReadableFile(atPath: ready.path) {
+				var retry = saved
+				retry.failure = nil
+				try save(retry)
+				return retry
+			}
+		}
+		guard saved != nil || existing.count < 1024 else { throw ExternalImportError.ledgerFull }
+		let id = saved?.id ?? UUID(), folder = try directory(for: id)
 		try fm.createDirectory(at: folder, withIntermediateDirectories: true)
 		let ext = source.pathExtension.lowercased() == "tipa" ? "tipa" : "ipa"
-		let delivery = Delivery(id: id, name: source.lastPathComponent, sourcePath: source.path,
-			sourceIdentity: identity(of: source), archiveName: "package." + ext)
+		var delivery = Delivery(id: id, name: source.lastPathComponent, sourcePath: source.path,
+			sourceIdentity: sourceIdentity, archiveName: "package." + ext)
 		// Record source ownership before publishing the archive, closing the
 		// rename->ledger crash window (Inbox must not become a second delivery).
 		try save(delivery)
 		let partial = folder.appendingPathComponent("copy.partial")
 		// Probe only the coordinated, owned copy, while the provider grant is held.
-		try copyWithRetries(source, to: partial, fileManager: fm)
+		do {
+			let copiedIdentity = try copyWithRetries(source, to: partial, fileManager: fm)
+			// A cold provider/Inbox URL may not exist before coordination. Claim
+			// only the exact identity observed on BOTH sides of the successful
+			// coordinated copy, never a later replacement at the original path.
+			if delivery.sourceIdentity == nil { delivery.sourceIdentity = copiedIdentity }
+			try save(delivery)
+		} catch { throw StagingFailure(delivery: delivery, underlying: error) }
 		guard probe(partial, originalExtension: source.pathExtension) else {
-			// Terminal rejection is preserved, not an eternally retrying delivery.
-			try quarantine(folder)
+			// Keep the unpublished partial and failed ledger together. The ledger
+			// claims an unchanged Inbox original even if preserving its rejected
+			// copy elsewhere fails, so activation never re-stages rejected bytes.
 			_ = preserveRejectedInboxCopy(of: source)
-			throw ExternalImportError.notAPackage
+			throw StagingFailure(delivery: delivery, underlying: ExternalImportError.notAPackage)
 		}
-		try Task.checkCancellation()
-		let ready = try archive(for: delivery)
-		try fm.moveItem(at: partial, to: ready)
-		let saved = Delivery(id: id, name: delivery.name, sourcePath: source.path,
-			sourceIdentity: delivery.sourceIdentity, archiveName: delivery.archiveName)
-		// Once ready exists it is recoverable even if the atomic ledger write fails.
-		try save(saved)
-		return saved
+		do {
+			try Task.checkCancellation()
+			let ready = try archive(for: delivery)
+			try fm.moveItem(at: partial, to: ready)
+			// Once ready exists it is recoverable even if this write fails.
+			try save(delivery)
+			return delivery
+		} catch { throw StagingFailure(delivery: delivery, underlying: error) }
 	}
 
 	private nonisolated static func probe(_ url: URL, originalExtension: String) -> Bool {
@@ -276,28 +392,41 @@ final class ExternalIPAImport: ObservableObject {
 		return [Data([0x50, 0x4b, 0x03, 0x04]), Data([0x50, 0x4b, 0x05, 0x06]), Data([0x50, 0x4b, 0x07, 0x08])].contains(bytes)
 	}
 
-	private nonisolated static func copyWithRetries(_ source: URL, to destination: URL, fileManager fm: FileManager) throws {
+	@discardableResult
+	private nonisolated static func copyWithRetries(_ source: URL, to destination: URL, fileManager fm: FileManager) throws -> SourceIdentity? {
 		for attempt in 0..<5 {
 			try Task.checkCancellation()
 			if attempt > 0 { Thread.sleep(forTimeInterval: 0.5) }
-			do { try coordinatedCopy(source, to: destination, fileManager: fm); return }
-			catch { if attempt == 4 { throw ExternalImportError.unreadable(source.lastPathComponent) } }
+			do { return try coordinatedCopy(source, to: destination, fileManager: fm) }
+			catch {
+				if attempt == 4 {
+					let cause = error as NSError
+					throw ExternalImportError.copyFailed(source.lastPathComponent, cause.domain, cause.code, cause.localizedDescription)
+				}
+			}
 		}
+		throw ExternalImportError.unreadable(source.lastPathComponent)
 	}
 
-	private nonisolated static func coordinatedCopy(_ source: URL, to destination: URL, fileManager fm: FileManager) throws {
+	private nonisolated static func coordinatedCopy(_ source: URL, to destination: URL, fileManager fm: FileManager) throws -> SourceIdentity? {
 		var coordinationError: NSError?, copyError: Error?
 		var copied = false
+		var copiedIdentity: SourceIdentity?
 		NSFileCoordinator().coordinate(readingItemAt: source, options: [], error: &coordinationError) { readable in
 			do {
+				let before = identity(of: readable)
 				try? fm.removeItem(at: destination)
 				try fm.copyItem(at: readable, to: destination)
+				if let before, identity(of: readable) == before, identity(of: source) == before {
+					copiedIdentity = before
+				}
 				copied = true
 			} catch { copyError = error }
 		}
 		if let coordinationError { throw coordinationError }
 		if let copyError { throw copyError }
 		guard copied else { throw CocoaError(.fileReadUnknown) }
+		return copiedIdentity
 	}
 
 	private nonisolated static func inboxDirectory() -> URL? {
@@ -327,10 +456,11 @@ final class ExternalIPAImport: ObservableObject {
 }
 
 private enum ExternalImportError: Error, LocalizedError {
-	case unreadable(String), notAPackage, notCommitted, choiceNotSaved, invalidLedger, ledgerFull
+	case unreadable(String), copyFailed(String, String, Int, String), notAPackage, notCommitted, choiceNotSaved, invalidLedger, ledgerFull
 	var errorDescription: String? {
 		switch self {
 		case .unreadable(let name): "BatSign could not read ‘\(name)’. Share it again, or save it to Files first."
+		case .copyFailed(let name, let domain, let code, let detail): "BatSign could not copy ‘\(name)’. \(detail) (\(domain) \(code)). Share it again, or save it to Files first."
 		case .notAPackage: "This file is not an app package (.ipa). Rejected Inbox data is preserved in Documents/RejectedImports when possible."
 		case .notCommitted: "The imported app has not been saved to the persistent Library."
 		case .choiceNotSaved: "The import choice could not be saved. Reopen BatSign to retry."

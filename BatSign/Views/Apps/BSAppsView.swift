@@ -136,42 +136,6 @@ struct BSAppsView: View {
 		_refreshContinues = !(await _viewModel.refreshSources(sources))
 	}
 
-	@ViewBuilder
-	private var _searchCoverage: some View {
-		let searching = _isSearching && _pendingSourceCount > 0
-		let updating = _refreshContinues && _refreshingSourceCount > 0
-		let failed = _failedSources
-			let loading = _refreshingSourceCount > 0
-			if !_index.isEmpty && (searching || updating || loading || !failed.isEmpty) {
-				HStack(spacing: 8) {
-					if searching || updating || loading { ProgressView().controlSize(.small) }
-					Group {
-						if searching {
-							Text("Searching more sources…")
-						} else if updating {
-							Text("Updating sources…")
-						} else if loading {
-							Text("Loading more sources…")
-						} else {
-							Text("Some sources couldn’t refresh. Showing available apps.")
-						}
-					}
-				.font(.caption)
-				.foregroundStyle(.secondary)
-				Spacer(minLength: 0)
-				if !failed.isEmpty {
-					Button("Retry") {
-						Task { await _refreshCatalog(failed) }
-					}
-					.tint(BS.onSurface)
-					.frame(minHeight: BS.controlHeight)
-					.accessibilityHint("Refresh only the sources that couldn’t load.")
-				}
-			}
-			.padding(.horizontal, 16).padding(.vertical, 8)
-		}
-	}
-
 	/// A compact key that changes when the source set or fetched repository
 	/// content changes. A cheap repository hash avoids sorting and serializing
 	/// every app on each SwiftUI body evaluation.
@@ -227,16 +191,21 @@ struct BSAppsView: View {
 						.padding(.top, 40)
 					}
 				} else if _displayed.isEmpty {
-					ScrollView {
+					if _isFiltering || _isIndexing || _pendingSourceCount > 0 {
+						ProgressView()
+							.frame(maxWidth: .infinity, maxHeight: .infinity)
+					} else {
+						ScrollView {
 							WSEmptyState(
 								icon: TabEnum.apps.icon,
-						title: _isFiltering || _isIndexing || _pendingSourceCount > 0 ? "Searching Sources" : (_failedSourceCount > 0 ? "Search Incomplete" : "No Matches"),
-						message: _isFiltering || _isIndexing || _pendingSourceCount > 0
-							? "Checking your full catalog for ‘\(_effectiveQuery)’…"
-							: (_failedSourceCount > 0 ? "Some sources couldn't load. Retry to search their apps." : "No app matches ‘\(_effectiveQuery)’.")
-						)
-						.padding(.horizontal, 16)
-						.padding(.top, 40)
+								title: _failedSourceCount > 0 ? "Search Incomplete" : "No Matches",
+								message: _failedSourceCount > 0
+									? "Some sources couldn't load. Retry in Settings → Sources to search their apps."
+									: "No app matches ‘\(_effectiveQuery)’."
+							)
+							.padding(.horizontal, 16)
+							.padding(.top, 40)
+						}
 					}
 				} else {
 					ScrollView {
@@ -248,7 +217,6 @@ struct BSAppsView: View {
 				}
 		}
 		.bsScreen()
-		.safeAreaInset(edge: .top, spacing: 0) { _searchCoverage }
 		.refreshable {
 			await _refreshCatalog(_catalogSources)
 		}

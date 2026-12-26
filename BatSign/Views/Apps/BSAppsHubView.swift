@@ -59,18 +59,24 @@ struct BSAppsHubView: View {
                     }
                 }
             }
-            .sheet(isPresented: $isImportingIPA) {
+            .sheet(isPresented: $isImportingIPA, onDismiss: {
+                tabSelection.isImportFilePickerPresented = false
+            }) {
                 FileImporterRepresentableView(
                     // Providers may report IPA archives as generic ZIP or data.
                     // receive() validates the signature before importing them.
                     allowedContentTypes: [.ipa, .tipa, .zip, .archive, .data],
                     allowsMultipleSelection: false
                 ) { urls in
-for url in urls {
-						_ = ExternalIPAImport.shared.receive(url)
-					}
+                    // Keep security-scoped admission in the document callback,
+                    // but release the chooser presenter only after dismissal.
+                    for url in urls {
+                        _ = ExternalIPAImport.shared.receive(url)
+                    }
+                    isImportingIPA = false
                 }
                 .ignoresSafeArea()
+                .onAppear { tabSelection.isImportFilePickerPresented = true }
             }
             .animation(.snappy(duration: 0.2), value: tabSelection.appsDestination)
             .toolbar(.visible, for: .navigationBar)

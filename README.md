@@ -4,7 +4,7 @@
 
 # BatSign
 
-**0.0.5** — sign, install, and manage iOS apps on your device.
+**0.0.6** — sign, install, and manage iOS apps on your device.
 
 [![Release](https://img.shields.io/github/v/release/8yy/BatSign?style=for-the-badge)](https://github.com/8yy/BatSign/releases)
 [![Downloads](https://img.shields.io/github/downloads/8yy/BatSign/total?style=for-the-badge)](https://github.com/8yy/BatSign/releases)

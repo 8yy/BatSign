@@ -156,6 +156,9 @@ private struct BSImportedAppChoicePrompt: ViewModifier {
 			.onChange(of: selection.isSigningEditorPresented) { presented in
 				if presented { suspendPresentation() } else { presentNext() }
 			}
+			.onChange(of: selection.isImportFilePickerPresented) { presented in
+				if presented { suspendPresentation() } else { presentNext() }
+			}
 			.sheet(item: $app, onDismiss: choiceSheetDidDismiss) { imported in
 				BSImportedAppChoiceSheet(
 					app: imported,
@@ -189,6 +192,7 @@ private struct BSImportedAppChoicePrompt: ViewModifier {
 				)
 				.bsLiquidGlassSheet(onOutsideTap: { deferImportChoice(imported) })
 				.interactiveDismissDisabled()
+				.onAppear { isChoiceSheetInFlight = true }
 			}
 			.alert("App unavailable", isPresented: $missingApp) {
 				Button("OK", role: .cancel) {
@@ -231,9 +235,14 @@ private struct BSImportedAppChoicePrompt: ViewModifier {
 	}
 
 	private func presentNext() {
-		guard selection.isImportPresentationReady,
-		      app == nil, !missingApp, !isChoiceSheetInFlight, !selection.isSigningEditorPresented,
-		      let id = selection.pendingImportChoiceIDs.first else { return }
+		guard selection.isImportPresentationReady, !selection.isImportFilePickerPresented,
+		      app == nil, !missingApp, !isChoiceSheetInFlight, !selection.isSigningEditorPresented else { return }
+		guard let id = selection.pendingImportChoiceIDs.first else {
+			// Queue publication happens before the options sheet dismisses. Retry
+			// automated news only once this presenter is actually free as well.
+			AutoSignManager.shared.presentPendingInstallOutcomeIfPossible()
+			return
+		}
 		let request: NSFetchRequest<Imported> = Imported.fetchRequest()
 		request.fetchLimit = 1
 		request.predicate = NSPredicate(format: "uuid == %@", id)
@@ -243,7 +252,8 @@ private struct BSImportedAppChoicePrompt: ViewModifier {
 			return
 		}
 		if drafts[id] == nil { drafts[id] = BSImportedAppChoiceDraft(app: imported) }
-		isChoiceSheetInFlight = true
+		// A requested sheet may be cancelled before it reaches the screen (for
+		// example by inactivity). Only onAppear can arm the onDismiss barrier.
 		app = imported
 	}
 
