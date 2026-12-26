@@ -37,4 +37,4 @@ The repository keeps the `IDeviceKitten` package as in-tree source, but this app
 
 Download, signing, and install coordination use separate ownership and recovery records. Background execution is still scheduled by iOS, and a terminated app cannot promise immediate UI presentation. Live Activities describe observed work and outcomes; progress alone is never installation proof.
 
-Compilation, extracted-production regression tests, and simulator UI tests cover different parts of this system. Distribution signing, physical-device installation, battery consumption, and temperature require separate device validation.
+Distribution signing, physical-device installation, battery consumption, and temperature require device validation.

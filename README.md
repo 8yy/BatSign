@@ -69,17 +69,9 @@ The current GitHub Actions workflow builds a QA artifact. Tagged public releases
 
 Signing credentials, private keys, local TLS identities, generated build trees, and Cloudflare local state do not belong in source control. Repository metadata must be updated from the actual published `BatSign.ipa`, not a guessed file size or date.
 
-## Performance and verification
+## Performance
 
-Catalogs load progressively with bounded requests and cached content kept visible. Obsolete searches stop their workers, icon views request thumbnails, Live Activity cadence waits are event-driven, and first-byte download diagnostics have a bounded retry budget. These controls reduce unnecessary work; they do not guarantee a particular battery life, temperature, or network speed. Large signing, extraction, and transfer jobs still use device resources.
-
-The repository includes extracted-production Swift regressions and native simulator UI tests. With a Debug app already installed on a test simulator, run the local artwork and delayed-refresh checks with:
-
-```sh
-bash tests/ui/refresh/run.sh <booted-simulator-udid>
-```
-
-This runner needs Python 3, XcodeGen, and full Xcode. It adds synthetic sources to the simulator and leaves existing app data intact. `bash tests/ui/refresh/run.sh --check` checks its local fixture and generated project without running a simulator. Physical-device energy, thermal behavior, signing, and installation still require device validation.
+Catalogs load progressively with bounded requests and cached content kept visible. Obsolete searches stop their workers, icon views request thumbnails, and Live Activity cadence waits are event-driven. Large signing, extraction, and transfer jobs use device resources.
 
 ## App source
 
