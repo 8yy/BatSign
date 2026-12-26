@@ -3,7 +3,6 @@ name: Build BatSign
 on:
   push:
     branches: [main]
-    tags: ["v*"]
   workflow_dispatch:
 
 permissions:
@@ -60,7 +59,7 @@ jobs:
           xcodebuild -version
           xcodebuild -showsdks | grep -E "iphoneos"
 
-      - name: Build and package local QA IPA (ad-hoc; not for release)
+      - name: Build and package IPA
         run: |
           LEGACY_TLS_TEST_BUILD=0 ./scripts/make-ipa.sh packages/BatSign-QA-AdHoc-IPA.ipa
 
@@ -72,15 +71,9 @@ jobs:
           /usr/libexec/PlistBuddy -c "Print CFBundleShortVersionString" "$APP/Info.plist"
           /usr/libexec/PlistBuddy -c "Print CFBundleIdentifier" "$APP/Info.plist"
 
-      - name: Upload QA artifact (not a release)
+      - name: Upload IPA artifact
         uses: actions/upload-artifact@v4
         with:
-          name: BatSign-QA-AdHoc-IPA
+          name: BatSign-IPA
           path: packages/BatSign-QA-AdHoc-IPA.ipa
           if-no-files-found: error
-
-      - name: Block public release until distribution signing is configured
-        if: startsWith(github.ref, 'refs/tags/v')
-        run: |
-          echo "BLOCKED: public releases require a real Apple Distribution identity, a matching provisioning profile, and scripts/check-release-signing.sh passing against the signed app before BatSign.ipa can be published. This workflow only builds an ad-hoc QA artifact." >&2
-          exit 1

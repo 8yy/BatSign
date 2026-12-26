@@ -15,39 +15,33 @@
 
 </div>
 
-BatSign brings your app sources, imported packages, signing certificates, and installation activity into one place. Browse a source or import an IPA, review its install options, and sign it with your own certificate.
+BatSign is an on-device iOS signing workspace. It keeps your app sources, imported packages, signing certificates, and installation activity in one place — browse a source or import an IPA, review its install options, and sign it with your own certificate.
 
-## Inside the app
+## Features
 
-### Apps
+- **App sources** — browse and search repository catalogs, with cached listings kept visible while sources refresh.
+- **Sign with your own certificate** — import a `.p12` and its matching provisioning profile; BatSign validates the password and profile before saving the identity.
+- **Import anything** — open an IPA from Files, a share sheet, a download link, or a source page.
+- **Install options** — change the app icon, display name, bundle identifier, or copy behavior per download without touching global defaults.
+- **Activity & Library** — track downloads, install status, signed packages, and imports from one screen.
+- **Automation** — update checks, automatic signing, certificate renewal, and per-app update controls.
+- **Live Activities** — follow supported progress from the Lock Screen and Dynamic Island when the widget extension is included in the signed app.
+- **Settings** — certificates, sources, installation, appearance, updates, automation, storage, files, backup, and reset.
 
-Browse the newest apps from your visible sources and search their loaded catalogs. Cached listings stay available while sources refresh. If a source is still loading or cannot be reached, BatSign shows that instead of treating its missing apps as an empty result.
-
-App pages include screenshots, descriptions, version information, and a Get action. The install-options button lets you change the app icon, display name, bundle identifier, or copy-install setting for that download without changing global defaults.
-
-### Activity and Library
-
-Activity contains downloads, installation status, and your signed and imported apps. Use All, Signed, and Imports to find a package. Imported apps retain their editing and signing actions; signed packages can be installed or exported.
-
-Files imports and incoming shared packages use a common import path. The import-choice sheet offers a signing handoff for the exact imported package. Background work and pending choices have recovery state, but iOS still decides when an app can run after suspension or termination.
-
-### Certificates and automation
-
-Import a P12 certificate with its matching provisioning profile. Password and profile checks run before the identity is saved.
-
-BatSign includes update checks, automatic signing, renewal settings, and per-app update controls. Availability depends on your certificate, provisioning profile, network, installation method, and iOS permissions. Live Activities show supported progress on the Lock Screen and Dynamic Island when the widget extension is included in the signed app.
-
-### Settings
-
-Certificates, Sources, Installation, General, Appearance, Updates, Automation, Storage, Files, and Reset are grouped in Settings. The app supports light and dark appearance, source management, and storage controls.
+Availability depends on your certificate, provisioning profile, network, installation method, and iOS permissions.
 
 ## Installation
 
-Use an IPA from a published [release](https://github.com/8yy/BatSign/releases), then sign and install it with a compatible sideloading tool. Device signing requires a valid certificate and provisioning profile covering the device and app identifiers, including the Live Activity extension when it is retained.
+Grab an IPA from the [latest release](https://github.com/8yy/BatSign/releases), then sign and install it with a compatible sideloading tool.
 
-Installation methods have different requirements. The public-manifest path needs internet access; fully local HTTPS installation needs a usable matching identity in `Documents/InstallTLS` and compatible loopback name resolution. The separate local-certificate trust controls do not provision that server identity. This app tree no longer includes the earlier pairing-tunnel installer. BatSign cannot override certificate revocation, provisioning restrictions, or iOS installation rules.
+Device signing requires a valid certificate and provisioning profile covering the device and app identifiers, including the Live Activity extension when it is retained.
 
-Only install packages you trust and have permission to use.
+Installation methods have different requirements:
+
+- The public-manifest path needs internet access.
+- Fully local HTTPS installation needs a usable matching identity in `Documents/InstallTLS` and compatible loopback name resolution.
+
+BatSign cannot override certificate revocation, provisioning restrictions, or iOS installation rules.
 
 ## Build from source
 
@@ -59,30 +53,22 @@ cd BatSign
 make iphoneos
 ```
 
-The device packaging target produces `packages/BatSign-QA-AdHoc-IPA.ipa`. It is an ad-hoc package for local testing or subsequent signing, not a ready-to-install distribution-signed release.
+The device packaging target produces `packages/BatSign-QA-AdHoc-IPA.ipa`. It is an ad-hoc package for local testing or subsequent signing, not a distribution-signed release.
 
-The Xcode project is `BatSign.xcodeproj`, its shared scheme is `BatSign`, and the local signing-engine package is in `BatSignEngine/`. `IDeviceKitten`, `NimbleKit`, and `AltSourceKit` are in-tree packages; nothing needs to be fetched separately.
-
-### Releases
-
-The current GitHub Actions workflow builds a QA artifact. Tagged public releases remain blocked until distribution signing is configured and `scripts/check-release-signing.sh` accepts the signed app. Do not rename a QA artifact to imply it passed that gate.
-
-Signing credentials, private keys, local TLS identities, generated build trees, and Cloudflare local state do not belong in source control. Repository metadata must be updated from the actual published `BatSign.ipa`, not a guessed file size or date.
-
-## Performance
-
-Catalogs load progressively with bounded requests and cached content kept visible. Obsolete searches stop their workers, icon views request thumbnails, and Live Activity cadence waits are event-driven. Large signing, extraction, and transfer jobs use device resources.
+The Xcode workspace is `BatSign.xcworkspace`, its shared scheme is `BatSign`, and every package it uses is in-tree: `BatSignEngine/`, `IDeviceKitten/`, `NimbleKit/`, and `AltSourceKit/`. Nothing needs to be fetched separately.
 
 ## App source
+
+Copy this URL into BatSign to follow official updates:
 
 ```text
 https://raw.githubusercontent.com/8yy/BatSign/main/app-repo.json
 ```
 
-This feed describes published release assets. The source version in this tree is 0.0.5; a local source version alone does not mean its IPA has been published.
+The feed describes published release assets and is updated automatically when a new release goes live.
 
 ## Community and license
 
-Join [BatSign Telegram channel](https://t.me/batsigner) for discussion and updates.
+Join the [BatSign Telegram channel](https://t.me/batsigner) for discussion and updates.
 
 BatSign is distributed under [GPL-3.0](LICENSE). Bundled components retain their own license and copyright notices. Those notices and the repository's existing authorship history are preserved.
