@@ -21,7 +21,11 @@
         }
       ],
       "appPermissions": {},
-      "screenshotURLs": [],
+      "screenshotURLs": [
+        "https://github.com/8yy/BatSign/raw/main/.github/promo/01-catalog.png",
+        "https://github.com/8yy/BatSign/raw/main/.github/promo/02-install-options.png",
+        "https://github.com/8yy/BatSign/raw/main/.github/promo/03-certificates.png"
+      ],
       "version": "0.0.5",
       "versionDate": "2026-12-26T12:32:00Z",
       "size": 17638171,
