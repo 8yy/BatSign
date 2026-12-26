@@ -14,10 +14,10 @@
       "tintColor": "0a84ff",
       "versions": [
         {
-          "version": "0.0.5",
-          "date": "2026-12-26T12:32:00Z",
-          "size": 17638171,
-          "downloadURL": "https://github.com/8yy/BatSign/releases/download/v0.0.5/BatSign.ipa"
+          "version": "0.0.6",
+          "date": "2026-12-26T15:02:59Z",
+          "size": 17674241,
+          "downloadURL": "https://github.com/8yy/BatSign/releases/download/v0.0.6/BatSign.ipa"
         }
       ],
       "appPermissions": {},
@@ -26,10 +26,10 @@
         "https://github.com/8yy/BatSign/raw/main/.github/promo/02-install-options.png",
         "https://github.com/8yy/BatSign/raw/main/.github/promo/03-certificates.png"
       ],
-      "version": "0.0.5",
-      "versionDate": "2026-12-26T12:32:00Z",
-      "size": 17638171,
-      "downloadURL": "https://github.com/8yy/BatSign/releases/download/v0.0.5/BatSign.ipa",
+      "version": "0.0.6",
+      "versionDate": "2026-12-26T15:02:59Z",
+      "size": 17674241,
+      "downloadURL": "https://github.com/8yy/BatSign/releases/download/v0.0.6/BatSign.ipa",
       "website": ""
     }
   ],
