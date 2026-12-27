@@ -6,10 +6,10 @@
 
 **0.0.7** — sign, install, and manage iOS apps on your device.
 
-[![Release](https://img.shields.io/badge/Release-0.0.7-blue?style=for-the-badge)](https://github.com/8yy/BatSign/releases)
-[![Platform](https://img.shields.io/badge/iOS-16.0%2B-grey?style=for-the-badge)](https://github.com/8yy/BatSign/releases)
-[![License](https://img.shields.io/badge/License-GPL--3.0-lightgrey?style=for-the-badge)](LICENSE)
-[![Telegram](https://img.shields.io/badge/Telegram-batsigner-26A5E4?style=for-the-badge)](https://t.me/batsigner)
+[![Release](.github/badges/release.svg)](https://github.com/8yy/BatSign/releases)
+[![Platform](.github/badges/platform.svg)](https://github.com/8yy/BatSign/releases)
+[![License](.github/badges/license.svg)](LICENSE)
+[![Telegram](.github/badges/telegram.svg)](https://t.me/batsigner)
 
 [Releases](https://github.com/8yy/BatSign/releases) · [Telegram](https://t.me/batsigner) · [Report a bug](https://github.com/8yy/BatSign/issues)
 
