@@ -7,6 +7,7 @@
 **0.0.7** — sign, install, and manage iOS apps on your device.
 
 [![Release](.github/badges/release.svg)](https://github.com/8yy/BatSign/releases)
+[![Downloads](.github/badges/downloads.svg)](https://github.com/8yy/BatSign/releases)
 [![Platform](.github/badges/platform.svg)](https://github.com/8yy/BatSign/releases)
 [![License](.github/badges/license.svg)](LICENSE)
 [![Telegram](.github/badges/telegram.svg)](https://t.me/batsigner)
