@@ -68,10 +68,10 @@ extension SigningEntitlementsView {
 		HStack(spacing: 12) {
 			Image(systemName: "checklist")
 				.font(.system(size: 17, weight: .semibold))
-				.foregroundStyle(BS.accent)
+				.foregroundStyle(BS.accentText)
 				.frame(width: 42, height: 42)
 				.background(
-					BS.accent.opacity(0.12),
+					BS.chipFill,
 					in: RoundedRectangle(cornerRadius: BS.radiusSmall, style: .continuous)
 				)
 				.accessibilityHidden(true)
@@ -121,10 +121,10 @@ extension SigningEntitlementsView {
 			HStack(spacing: 12) {
 				Image(systemName: "plus")
 					.font(.system(size: 17, weight: .semibold))
-					.foregroundStyle(BS.accent)
+					.foregroundStyle(BS.accentText)
 					.frame(width: 42, height: 42)
 					.background(
-						BS.accent.opacity(0.12),
+						BS.chipFill,
 						in: RoundedRectangle(cornerRadius: BS.radiusSmall, style: .continuous)
 					)
 					.accessibilityHidden(true)

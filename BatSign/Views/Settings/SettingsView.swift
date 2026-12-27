@@ -118,6 +118,7 @@ private struct BSProfileHeader: View {
 
 struct SettingsView: View {
     @Environment(\.accessibilityReduceMotion) private var _reduceMotion
+    @Environment(\.dynamicTypeSize) private var _dynamicTypeSize
     @ObservedObject private var _pending = BSPendingSign.shared
     @ObservedObject private var _tabSelection = BSTabSelection.shared
     @FetchRequest(entity: Signed.entity(), sortDescriptors: []) private var _signedApps: FetchedResults<Signed>
@@ -151,7 +152,9 @@ struct SettingsView: View {
                     VStack(alignment: .leading, spacing: 14) {
                         Text("Your BatSign")
                             .font(.headline)
-                        HStack(spacing: 0) {
+                        (_dynamicTypeSize.isAccessibilitySize
+                            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 12))
+                            : AnyLayout(HStackLayout(spacing: 0))) {
                             _summaryMetric("Signed", count: _signedApps.count, symbol: "checkmark.seal.fill") {
                                 _tabSelection.openActivityLibrary(scope: "signed")
                             }
@@ -169,17 +172,21 @@ struct SettingsView: View {
                     .padding(.vertical, 6)
                     .accessibilityIdentifier("settings.summary-card")
                 }
+                .listRowBackground(BS.cardFill)
                 Section("Your setup") {
                     NavigationLink(value: Route.certificates) { BSRowLabel(glyph: .seal, title: "Certificates") }
                     NavigationLink(value: Route.sources) { BSRowLabel(glyph: .drive, title: "Sources") }
                     NavigationLink(value: Route.installation) { BSRowLabel(glyph: .install, title: "Installation") }
                 }
+                .listRowBackground(BS.cardFill)
                 Section("Preferences") {
                     NavigationLink(value: Route.general) { BSRowLabel(glyph: .launch, title: "General") }
                     NavigationLink(value: Route.appearanceSetup) { BSRowLabel(glyph: .brush, title: "Appearance") }
+                        .accessibilityIdentifier("settings.appearance")
                     NavigationLink(value: Route.appUpdates) { BSRowLabel(glyph: .refresh, title: "Updates") }
                     NavigationLink(value: Route.automation) { BSRowLabel(glyph: .clock, title: "Automation") }
                 }
+                .listRowBackground(BS.cardFill)
                 Section("Storage & Files") {
                     NavigationLink(value: Route.storage) { BSRowLabel(glyph: .drive, title: "Storage") }
                     NavigationLink(value: Route.files) { BSRowLabel(glyph: .folder, title: "Files") }
@@ -195,14 +202,15 @@ struct SettingsView: View {
                         .contentShape(Rectangle())
                     }
                 }
+                .listRowBackground(BS.cardFill)
             }
             .navigationTitle("Settings")
             .navigationBarTitleDisplayMode(.large)
             .listStyle(.insetGrouped)
             .listRowSpacing(0)
             .scrollContentBackground(.hidden)
-            .bsScreen()
-            .tint(BS.onSurface)
+            .background(BS.screen.ignoresSafeArea())
+            .tint(BS.accent)
             .navigationDestination(for: Route.self) { _screen($0) }
             .environment(\.defaultMinListRowHeight, 48)
             .accessibilityIdentifier("settings.list")
@@ -247,8 +255,7 @@ extension SettingsView {
                 Text(title)
                     .font(.caption2)
                     .foregroundStyle(.secondary)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.75)
+                    .fixedSize(horizontal: false, vertical: true)
             }
             .frame(maxWidth: .infinity, minHeight: 64)
             .contentShape(Rectangle())
@@ -295,6 +302,7 @@ extension SettingsView {
             .buttonStyle(.plain)
             .accessibilityHint(.localized("Opens the BatSign Telegram channel"))
         }
+        .listRowBackground(BS.cardFill)
     }
 
     @ViewBuilder
@@ -595,15 +603,24 @@ extension SettingsView {
 // MARK: - Destinations
 
 extension SettingsView {
+    private func _groupedForm<Content: View>(@ViewBuilder content: () -> Content) -> some View {
+        Form {
+            content().listRowBackground(BS.cardFill)
+        }
+        .scrollContentBackground(.hidden)
+        .background(BS.screen.ignoresSafeArea())
+        .tint(BS.accent)
+    }
+
     @ViewBuilder
     func _screen(_ route: Route) -> some View {
         switch route {
-        case .general: Form { _general() }.navigationTitle("General")
-        case .automation: Form { _updateAutomation(); _importAutomation() }.navigationTitle("Automation")
-        case .privacy: Form { _privacy() }.navigationTitle("Privacy & App Lock")
-        case .files: Form { _files() }.navigationTitle("Files")
-        case .signingSetup: Form { _signing() }.navigationTitle("Signing & Files")
-        case .appearanceSetup: Form { _appearance(); _islandSkin() }.navigationTitle("Appearance")
+        case .general: _groupedForm { _general() }.navigationTitle("General")
+        case .automation: _groupedForm { _updateAutomation(); _importAutomation() }.navigationTitle("Automation")
+        case .privacy: _groupedForm { _privacy() }.navigationTitle("Privacy & App Lock")
+        case .files: _groupedForm { _files() }.navigationTitle("Files")
+        case .signingSetup: _groupedForm { _signing() }.navigationTitle("Signing & Files")
+        case .appearanceSetup: AppearanceView()
         case .appUpdates: BatSignUpdatesView().navigationTitle("Updates")
         case .sources: SourcePreferencesView()
         case .about: AboutView()

@@ -423,34 +423,23 @@ struct BSGlyphShape: Shape {
 
 // MARK: - The tile
 
-/// A settings icon tile: a gradient square with the glyph cut out of it in
-/// white, the way the system's own settings rows are built — and with our own
-/// glyph inside instead of a borrowed one.
+/// Neutral settings tile with a readable glyph; tint is a decorative rim.
 struct BSIconTile: View {
 	let glyph: BSGlyph
 	var tint: Color = BS.accent
 	var size: CGFloat = 29
 
-	private var top: Color { tint }
-	private var bottom: Color {
-		// A touch darker at the foot of the tile, so the square has a light
-		// direction and a grid of them does not read as flat stickers.
-		tint.opacity(0.82)
-	}
-
 	var body: some View {
 		ZStack {
 			RoundedRectangle(cornerRadius: size * 0.24, style: .continuous)
-				.fill(
-					LinearGradient(
-						colors: [top, bottom],
-						startPoint: .top,
-						endPoint: .bottom
-					)
-				)
+				.fill(BS.chipFill)
+				.overlay {
+					RoundedRectangle(cornerRadius: size * 0.24, style: .continuous)
+						.strokeBorder(tint.opacity(0.3), lineWidth: 1)
+				}
 
 			BSGlyphView(kind: glyph, size: size * 0.62)
-				.foregroundStyle(.white)
+				.foregroundStyle(BS.primary)
 		}
 		.frame(width: size, height: size)
 	}

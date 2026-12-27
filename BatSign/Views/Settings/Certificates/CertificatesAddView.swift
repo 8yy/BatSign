@@ -77,8 +77,9 @@ struct CertificatesAddView: View {
 					Text(.localized("Certificate name"))
 				}
 			}
-			.scrollContentBackground(.hidden)
-			.disabled(_isSavingCertificate)
+.scrollContentBackground(.hidden)
+				.background(Color(uiColor: .systemGroupedBackground))
+				.disabled(_isSavingCertificate)
 			.tint(BS.onSurface)
 			.navigationTitle(String.localized("Add certificate"))
 			.navigationBarTitleDisplayMode(.inline)

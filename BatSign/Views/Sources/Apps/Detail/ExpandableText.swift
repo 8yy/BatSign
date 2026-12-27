@@ -93,7 +93,7 @@ struct ExpandableText: View {
 				}) {
 					Text(expanded ? .localized("Less") : .localized("More"))
 						.font(.caption)
-						.foregroundStyle(BS.accent)
+						.foregroundStyle(BS.accentText)
 				}
 			}
 		}

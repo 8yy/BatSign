@@ -405,7 +405,7 @@ extension SigningView {
 					if let cert {
 						_iconWell(
 							cert.revoked ? "exclamationmark.shield.fill" : "checkmark.seal.fill",
-							tint: cert.revoked ? BS.danger : BS.accent
+							tint: cert.revoked ? BS.danger : BS.accentText
 						)
 
 						VStack(alignment: .leading, spacing: 3) {
@@ -424,7 +424,7 @@ extension SigningView {
 							}
 						}
 					} else {
-						_iconWell("questionmark.folder", tint: BS.accent)
+						_iconWell("questionmark.folder", tint: BS.accentText)
 						Text(.localized("Choose Certificate"))
 							.font(.subheadline.weight(.semibold))
 							.foregroundStyle(.primary)
@@ -492,13 +492,13 @@ extension SigningView {
 
 	/// The 42 pt icon well every card row in the app wears.
 	@ViewBuilder
-	private func _iconWell(_ systemName: String, tint: Color = BS.accent, background: Color? = nil) -> some View {
+	private func _iconWell(_ systemName: String, tint: Color = BS.accentText, background: Color? = nil) -> some View {
 		Image(systemName: systemName)
 			.font(.system(size: 17, weight: .semibold))
 			.foregroundStyle(tint)
 			.frame(width: 42, height: 42)
 			.background(
-				(background ?? tint.opacity(0.12)),
+				(background ?? BS.chipFill),
 				in: RoundedRectangle(cornerRadius: BS.radiusSmall, style: .continuous)
 			)
 			.accessibilityHidden(true)

@@ -62,7 +62,7 @@ struct BSExpirationPillView: View {
 		let hasWarning = revoked || expiration != nil
 
 		Text(textLabel)
-			.lineLimit(1)
+			.fixedSize(horizontal: false, vertical: true)
 			.font(.caption.weight(.bold))
 			.textCase(hasWarning ? nil : .uppercase)
 			.foregroundStyle(_foreground(hasWarning))
@@ -72,26 +72,33 @@ struct BSExpirationPillView: View {
 			.clipShape(Capsule())
 	}
 
-	/// White sits on every filled state above, and label-grey sits on the one
-	/// that is not filled. The old version returned the expiry colour as the
-	/// *text* colour while painting the same colour at 85 % behind it — green
-	/// on green, which is to say invisible.
+	/// Filled states use the palette's opaque, contrast-paired status fills.
+	/// Neutral states keep readable text on a chip surface.
 	private func _foreground(_ hasWarning: Bool) -> Color {
-		guard hasWarning else { return BS.accent }
+		guard hasWarning else { return BS.accentText }
 		if revoked { return BS.onAccent }
 		return _resolvedExpiration == nil ? BSStore.secondary : BS.onAccent
 	}
 
 	private var _resolvedExpiration: Color? {
-		expiration?.color.bsPaletteMatch()
+		guard let color = expiration?.color else { return nil }
+		var hue: CGFloat = 0, saturation: CGFloat = 0, brightness: CGFloat = 0, alpha: CGFloat = 0
+		guard UIColor(color).getHue(&hue, saturation: &saturation, brightness: &brightness, alpha: &alpha),
+			saturation > 0.15, brightness > 0.15 else { return nil }
+		switch Double(hue) * 360 {
+		case 0..<20, 340..<360: return BS.dangerFill
+		case 20..<70: return BS.warningFill
+		case 70..<170: return BS.successFill
+		default: return BS.accent
+		}
 	}
 
 	@ViewBuilder
 	private func _background(_ hasWarning: Bool) -> some View {
 		if revoked {
-			Capsule().fill(BS.danger)
+			Capsule().fill(BS.dangerFill)
 		} else if let match = _resolvedExpiration {
-			Capsule().fill(match.opacity(0.85))
+			Capsule().fill(match)
 		} else if hasWarning {
 			// Expired. Grey under white was unreadable, and the muted fact of
 			// it should not wear the alarm colour — a chip with label-grey text

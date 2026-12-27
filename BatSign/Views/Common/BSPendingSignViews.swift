@@ -35,10 +35,10 @@ struct BSPendingSignStrip: View {
 			HStack(spacing: 12) {
 				ZStack {
 					Circle()
-						.fill(BS.accent.opacity(0.14))
+						.fill(BS.chipFill)
 					Image(systemName: "tray.and.arrow.down.fill")
 						.font(.system(size: 13, weight: .semibold))
-						.foregroundStyle(BS.accent)
+						.foregroundStyle(BS.accentText)
 				}
 				.frame(width: 26, height: 26)
 

@@ -20,10 +20,10 @@ struct WSHeroHeader: View {
 			Text(eyebrow)
 				.font(.footnote.weight(.bold))
 				.textCase(.uppercase)
-				.foregroundStyle(.tint)
+				.foregroundStyle(BS.accentText)
 				.kerning(0.8)
 			Text(title)
-				.font(.system(size: 34, weight: .bold, design: .default))
+				.font(.largeTitle.weight(.bold))
 				.foregroundStyle(.primary)
 		}
 		.frame(maxWidth: .infinity, alignment: .leading)
@@ -50,7 +50,7 @@ struct WSSectionTitle: View {
 				} label: {
 					Text(actionTitle)
 						.font(.subheadline.weight(.semibold))
-						.foregroundStyle(.tint)
+						.foregroundStyle(BS.accentText)
 				}
 				.buttonStyle(.plain)
 			}
@@ -136,7 +136,7 @@ struct WSCapsuleLabel: View {
 		Text(title)
 			.font(.caption.weight(.bold))
 			.textCase(.uppercase)
-			.foregroundStyle(filled ? BS.onAccent : BS.accent)
+			.foregroundStyle(filled ? BS.onAccent : BS.accentText)
 			.padding(.horizontal, 18)
 			.frame(minWidth: 76, minHeight: 32)
 			.background(

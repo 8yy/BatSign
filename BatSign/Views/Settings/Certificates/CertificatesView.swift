@@ -108,10 +108,10 @@ extension CertificatesView {
 		HStack(spacing: 12) {
 			Image(systemName: "checkmark.seal.fill")
 				.font(.system(size: 24, weight: .medium))
-				.foregroundStyle(BS.accent)
+				.foregroundStyle(BS.accentText)
 				.accessibilityHidden(true)
 				.frame(width: 48, height: 48)
-				.background(BS.accent.opacity(0.12), in: RoundedRectangle(cornerRadius: BS.iconRadius(48), style: .continuous))
+				.background(BS.chipFill, in: RoundedRectangle(cornerRadius: BS.iconRadius(48), style: .continuous))
 			VStack(alignment: .leading, spacing: 3) {
 				Text(.localized("Signing identities")).font(.title3.weight(.bold))
 				Text(.localized("Choose an identity for signing. Review expiry and revocation before use."))
@@ -149,7 +149,7 @@ extension CertificatesView {
 					} label: {
 						Image(systemName: "arrow.counterclockwise")
 							.font(.system(size: 15, weight: .semibold))
-							.foregroundStyle(BS.accent)
+							.foregroundStyle(BS.accentText)
 					}
 					.accessibilityLabel("Check Revocations")
 				}
@@ -190,7 +190,7 @@ extension CertificatesView {
 
 	/// One certificate, tappable: the row is what sets the signing identity.
 	///
-	/// The selection ring is `BS.accent` at the card's own corner — same shape
+	/// The selection ring is `BS.accentText` at the card's own corner — same shape
 	/// `bsCard` draws underneath, so the ring sits on the card instead of
 	/// floating a few points outside it — and the trait below is what tells
 	/// VoiceOver the row is the selected one rather than leaving the ring as
@@ -209,7 +209,7 @@ extension CertificatesView {
 			.overlay(
 				RoundedRectangle(cornerRadius: BS.radiusCard, style: .continuous)
 					.strokeBorder(
-						_selectedCertBinding.wrappedValue == index ? BS.accent : Color.clear,
+						_selectedCertBinding.wrappedValue == index ? BS.accentText : Color.clear,
 						lineWidth: 2
 					)
 			)

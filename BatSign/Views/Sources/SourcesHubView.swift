@@ -282,24 +282,24 @@ struct SourcesHubView: View {
 			)
 			VStack(alignment: .leading, spacing: 5) {
 				Text(definition.name)
-					.font(.system(size: 15, weight: .semibold))
-					.foregroundStyle(.primary)
+					.font(.subheadline.weight(.semibold))
+					.foregroundStyle(BS.onSurface)
 					.fixedSize(horizontal: false, vertical: true)
-				HStack(spacing: 6) {
+				VStack(alignment: .leading, spacing: 4) {
 					Text(definition.kind.rawValue)
-						.font(.system(size: 10, weight: .medium))
-						.foregroundStyle(definition.kind == .jailbreak ? BS.warning : BS.accent)
+						.font(.caption.weight(.medium))
+						.foregroundStyle(definition.kind == .jailbreak ? BS.warning : BS.accentText)
 					if let candidate {
 						Text("· \(candidate.repository.apps.count) apps")
 							.font(.caption).foregroundStyle(.secondary)
 					}
 				}
-				Text(definition.note).font(.system(size: 12)).foregroundStyle(.secondary)
+				Text(definition.note).font(.footnote).foregroundStyle(BSStore.secondary)
 					.fixedSize(horizontal: false, vertical: true)
-				Text(verbatim: definition.urlString).font(.system(size: 10, design: .monospaced))
-					.foregroundStyle(.tertiary).textSelection(.enabled)
+				Text(verbatim: definition.urlString).font(.system(.caption, design: .monospaced))
+					.foregroundStyle(BSStore.secondary).textSelection(.enabled)
 					.fixedSize(horizontal: false, vertical: true)
-				HStack(spacing: 6) {
+				VStack(alignment: .leading, spacing: 6) {
 					if _inFlightURLs.contains(definition.id) {
 						BSSpinner(size: 13, lineWidth: 1.8)
 						Text(candidate == nil ? "Checking feed…" : "Refreshing saved feed…")
@@ -316,7 +316,7 @@ struct SourcesHubView: View {
 								.font(.caption.weight(.medium))
 								.foregroundStyle(alreadyAdded ? .secondary : BS.success)
 							if definition.isBuiltIn {
-								Text("Official").font(.caption2.weight(.bold)).foregroundStyle(BS.accent)
+								Text("Official").font(.caption.weight(.bold)).foregroundStyle(BS.accentText)
 							}
 						}
 					} else if case .failed(let message) = state {
@@ -328,6 +328,7 @@ struct SourcesHubView: View {
 						Text("Waiting to check").font(.caption).foregroundStyle(.secondary)
 					}
 				}
+				.fixedSize(horizontal: false, vertical: true)
 			}
 			.frame(maxWidth: .infinity, alignment: .leading)
 			if let candidate, !alreadyAdded {

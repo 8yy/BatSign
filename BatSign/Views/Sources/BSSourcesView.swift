@@ -241,14 +241,14 @@ extension BSSourcesView {
 
 			VStack(alignment: .leading, spacing: 2) {
 				Text(source.name ?? "Source")
-					.font(.system(size: 17, weight: .semibold))
-					.foregroundStyle(.primary)
-					.lineLimit(1)
+					.font(.headline)
+					.foregroundStyle(BS.onSurface)
+					.fixedSize(horizontal: false, vertical: true)
 
 				Text(verbatim: _caption(source))
-					.font(.system(size: 15))
-					.foregroundStyle(.secondary)
-					.lineLimit(1)
+					.font(.subheadline)
+					.foregroundStyle(BSStore.secondary)
+					.fixedSize(horizontal: false, vertical: true)
 			}
 
 			Spacer(minLength: 8)

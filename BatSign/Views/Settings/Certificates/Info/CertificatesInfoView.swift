@@ -31,7 +31,7 @@ struct CertificatesInfoView: View {
 					VStack(spacing: 12) {
 						Image(systemName: "checkmark.seal.fill")
 							.font(.system(size: 52, weight: .regular))
-							.foregroundStyle(BS.accent)
+							.foregroundStyle(BS.accentText)
 							.accessibilityHidden(true)
 						Text(cert.nickname ?? data?.Name ?? .localized("Certificate"))
 							.font(.title3.weight(.bold))
@@ -88,7 +88,7 @@ struct CertificatesInfoView: View {
 						dismiss()
 					}
 					.fontWeight(.semibold)
-					.foregroundStyle(BS.accent)
+					.foregroundStyle(BS.accentText)
 				}
 			}
 		}
@@ -115,7 +115,7 @@ extension CertificatesInfoView {
 				_infoRow(
 					.localized("Expires"),
 					description: expInfo.formatted,
-					descColor: expInfo.color == .red ? BS.danger : (expInfo.color == .orange ? BS.warning : (expInfo.color == .green ? BS.success : BS.accent))
+					descColor: expInfo.color == .red ? BS.danger : (expInfo.color == .orange ? BS.warning : (expInfo.color == .green ? BS.success : BS.accentText))
 				)
 				_hairline()
 				_infoRow(.localized("Revoked"), description: cert.revoked ? "✓" : "✗", descColor: cert.revoked ? BS.danger : BS.success)

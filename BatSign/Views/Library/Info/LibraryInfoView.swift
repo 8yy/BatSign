@@ -87,7 +87,7 @@ struct LibraryInfoView: View {
 						dismiss()
 					}
 					.fontWeight(.semibold)
-					.foregroundStyle(BS.accent)
+					.foregroundStyle(BS.accentText)
 				}
 			}
 		}

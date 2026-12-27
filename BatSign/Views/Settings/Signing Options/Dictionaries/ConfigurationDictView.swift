@@ -136,10 +136,10 @@ private struct _DictEntryCard: View {
 					} label: {
 						Text(.localized("Save"))
 							.font(.subheadline.weight(.semibold))
-							.foregroundStyle(BS.accent)
+							.foregroundStyle(BS.accentText)
 							.padding(.horizontal, 14)
 							.padding(.vertical, 8)
-							.background(BS.accent.opacity(0.12), in: Capsule())
+							.background(BS.chipFill, in: Capsule())
 					}
 					.buttonStyle(.plain)
 					.disabled(!_canSave)

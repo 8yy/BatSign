@@ -83,7 +83,7 @@ private extension ServerView {
 				} label: {
 					_row(
 						systemImage: "arrow.triangle.2.circlepath",
-						title: .localized("Regenerate certificate")
+						title: _isUpdatingCertificates ? .localized("Regenerating certificate…") : .localized("Regenerate certificate")
 					) {
 						if _isUpdatingCertificates {
 							ProgressView()
@@ -94,7 +94,6 @@ private extension ServerView {
 				}
 				.buttonStyle(.plain)
 				.disabled(_isUpdatingCertificates)
-				.opacity(_isUpdatingCertificates ? 0.6 : 1)
 				.accessibilityHint(.localized("Issues a new leaf for the current address."))
 			}
 			.bsCard()

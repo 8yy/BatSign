@@ -103,7 +103,7 @@ struct SourcesAddView: View {
 								.fixedSize(horizontal: false, vertical: true)
 							Text(verbatim: "[\(String.localized("Learn more about how to setup a repository..."))](https://faq.altstore.io/developers/make-a-source)")
 								.font(WSType.cardSubtitle)
-								.foregroundStyle(BS.accent)
+								.foregroundStyle(BS.accentText)
 								.fixedSize(horizontal: false, vertical: true)
 						}
 						.padding(WSSpacing.lg)
@@ -182,7 +182,7 @@ struct SourcesAddView: View {
 					Button(.localized("Cancel")) {
 						dismiss()
 					}
-					.foregroundStyle(BS.accent)
+					.foregroundStyle(BS.accentText)
 				}
 				
 				ToolbarItem(placement: .confirmationAction) {
@@ -194,7 +194,7 @@ struct SourcesAddView: View {
 							}
 						}
 						.fontWeight(.semibold)
-						.foregroundStyle(_sourceURL.isEmpty ? Color.secondary : BS.accent)
+						.foregroundStyle(_sourceURL.isEmpty ? Color.secondary : BS.accentText)
 						.disabled(_sourceURL.isEmpty)
 					} else {
 						BSSpinner(size: 18)

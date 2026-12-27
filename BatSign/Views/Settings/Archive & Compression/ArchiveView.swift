@@ -59,9 +59,9 @@ private extension ArchiveView {
 					HStack(spacing: 12) {
 						Image(systemName: "archivebox")
 							.font(.system(size: 17, weight: .semibold))
-							.foregroundStyle(BS.accent)
+							.foregroundStyle(BS.accentText)
 							.frame(width: 42, height: 42)
-							.background(BS.accent.opacity(0.12), in: RoundedRectangle(cornerRadius: BS.radiusSmall, style: .continuous))
+							.background(BS.chipFill, in: RoundedRectangle(cornerRadius: BS.radiusSmall, style: .continuous))
 							.accessibilityHidden(true)
 
 						Text(.localized("Compression"))
@@ -107,9 +107,9 @@ private extension ArchiveView {
 				HStack(spacing: 12) {
 					Image(systemName: "square.and.arrow.up")
 						.font(.system(size: 17, weight: .semibold))
-						.foregroundStyle(BS.accent)
+						.foregroundStyle(BS.accentText)
 						.frame(width: 42, height: 42)
-						.background(BS.accent.opacity(0.12), in: RoundedRectangle(cornerRadius: BS.radiusSmall, style: .continuous))
+						.background(BS.chipFill, in: RoundedRectangle(cornerRadius: BS.radiusSmall, style: .continuous))
 						.accessibilityHidden(true)
 
 					Text(.localized("Show Sheet when Exporting"))

@@ -105,7 +105,7 @@ extension SigningAlternativeIconView {
 				if _isSelected(image) {
 					Image(systemName: "checkmark.circle.fill")
 						.font(.system(size: 17, weight: .semibold))
-						.foregroundStyle(BS.accent)
+						.foregroundStyle(BS.accentText)
 						.accessibilityHidden(true)
 				}
 			}

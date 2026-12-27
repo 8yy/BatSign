@@ -48,6 +48,7 @@ struct RootView: View {
 	/// opinion of its own about light or dark unless the user expressed one.
 	@AppStorage("BatSign.userInterfaceStyle")
 	private var _userInterfaceStyle: Int = UIUserInterfaceStyle.unspecified.rawValue
+	@AppStorage("BatSign.userTintColor") private var _userTintColor = ""
 
 	/// The same choice in SwiftUI's vocabulary. Nil is the system's, and SwiftUI
 	/// treats nil exactly as UIKit treats `.unspecified`.
@@ -65,13 +66,15 @@ struct RootView: View {
 	/// selection callout — are not SwiftUI views and do not read
 	/// `preferredColorScheme`; they follow their window. Both have to be told, and
 	/// they have to be told the same thing, or the app is light with dark alerts.
+	@MainActor
 	private func _applyAppearance() {
-		let window = UIApplication.topViewController()?.view.window
-			?? UIApplication.shared.connectedScenes
-				.compactMap { ($0 as? UIWindowScene)?.keyWindow }
-				.first
-		window?.overrideUserInterfaceStyle =
-			UIUserInterfaceStyle(rawValue: _userInterfaceStyle) ?? .unspecified
+		let style = UIUserInterfaceStyle(rawValue: _userInterfaceStyle) ?? .unspecified
+		for scene in UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene }) {
+			for window in scene.windows {
+				window.overrideUserInterfaceStyle = style
+				window.tintColor = UIColor(BS.accentText)
+			}
+		}
 	}
 
 	@AppStorage("BatSign.liquidGlassLevel") private var _glassLevel = 0.5
@@ -91,10 +94,10 @@ struct RootView: View {
 			.background {
 				BSStoreGround()
 			}
-			// The accent everywhere at once: the user's chosen tint when there is
-			// one, the iOS 27 blue otherwise. One colour, so the storefront's GET
-			// and the app's own buttons can never drift apart.
-			.tint(BS.accent)
+			// Plain native links use the readable accent role. Filled controls
+			// opt into BS.accent with BS.onAccent for their own surface.
+			.tint(BS.accentText)
+			.foregroundStyle(BS.primary, BS.secondary, BS.tertiary)
 			.animation(.smooth, value: downloadManager.manualDownloads.count)
 			// dear god help me
 			.fullScreenCover(isPresented: $_isLocked, onDismiss: _lockPresentationDidDismiss) {
@@ -114,6 +117,21 @@ struct RootView: View {
 				.onChange(of: _userInterfaceStyle) { _ in
 					_applyAppearance()
 				}
+				.onChange(of: _userTintColor) { _ in
+					_applyAppearance()
+				}
+				.onReceive(NotificationCenter.default.publisher(for: UIWindow.didBecomeVisibleNotification)) { _ in
+					_applyAppearance()
+				}
+				.onReceive(NotificationCenter.default.publisher(for: UIWindow.didBecomeKeyNotification)) { _ in
+					_applyAppearance()
+				}
+				.onReceive(NotificationCenter.default.publisher(for: UIAccessibility.reduceMotionStatusDidChangeNotification)) { _ in
+					if UIAccessibility.isReduceMotionEnabled { BSAppearanceTransition.cancel() }
+				}
+				.onReceive(NotificationCenter.default.publisher(for: UIScreen.capturedDidChangeNotification)) { _ in
+					BSAppearanceTransition.cancel()
+				}
 			.onAppear {
 				BSPerformance.launchPresentation.finish()
 				// The window's own override, kept in step with the setting. "Default"
@@ -123,11 +141,6 @@ struct RootView: View {
 				// said. The SwiftUI half of the same answer is `preferredColorScheme`
 				// on this view.
 				_applyAppearance()
-
-				// The same accent SwiftUI draws with: the user's tint, or the
-				// iOS 27 blue. UIKit controls (alerts, context menus) resolve the
-				// same colour the views do.
-				UIApplication.topViewController()?.view.window?.tintColor = UIColor(BS.accent)
 
 				autoUpdateManager.requestNotificationAuthorization()
 
@@ -173,12 +186,15 @@ struct RootView: View {
 				_updateImportPresentationReadiness()
 			}
 			.onReceive(NotificationCenter.default.publisher(for: UIApplication.didBecomeActiveNotification)) { _ in
+				_applyAppearance()
 				_recoverInboxImportsIfUnlocked()
 			}
 			.onReceive(NotificationCenter.default.publisher(for: UIApplication.willResignActiveNotification)) { _ in
+				BSAppearanceTransition.cancel()
 				_updateImportPresentationReadiness(isActive: false)
 			}
 			.onReceive(NotificationCenter.default.publisher(for: UIApplication.didEnterBackgroundNotification)) { _ in
+				BSAppearanceTransition.cancel()
 				_updateImportPresentationReadiness(isActive: false)
 				if _biometricLock {
 					_lockPresentationPending = true
@@ -186,6 +202,7 @@ struct RootView: View {
 				}
 			}
 			.onReceive(NotificationCenter.default.publisher(for: UIApplication.protectedDataWillBecomeUnavailableNotification)) { _ in
+				BSAppearanceTransition.cancel()
 				_updateImportPresentationReadiness(protectedDataAvailable: false)
 			}
 			.onReceive(NotificationCenter.default.publisher(for: UIApplication.protectedDataDidBecomeAvailableNotification)) { _ in

@@ -18,6 +18,7 @@ import SwiftUI
 /// system colour, so a revoked identity and an expiring one are the same
 /// language in light mode and dark.
 struct CertificatesCellView: View {
+	@Environment(\.dynamicTypeSize) private var _dynamicTypeSize
 	@State var data: Certificate?
 	
 	@ObservedObject var cert: CertificatePair
@@ -39,11 +40,11 @@ struct CertificatesCellView: View {
 				Text(title)
 					.font(WSType.cardTitle)
 					.foregroundStyle(.primary)
-					.lineLimit(1)
+					.fixedSize(horizontal: false, vertical: true)
 				Text(data?.AppIDName ?? .localized("Unknown"))
 					.font(WSType.cardSubtitle)
 					.foregroundStyle(.secondary)
-					.lineLimit(1)
+					.fixedSize(horizontal: false, vertical: true)
 			}
 			
 			_certInfoPill(data: cert)
@@ -70,19 +71,23 @@ extension CertificatesCellView {
 	private func _certInfoPill(data: CertificatePair) -> some View {
 		let items = _buildBadges(from: data)
 		if !items.isEmpty {
-			HStack(spacing: 6) {
+			(_dynamicTypeSize.isAccessibilitySize
+				? AnyLayout(VStackLayout(alignment: .leading, spacing: 6))
+				: AnyLayout(HStackLayout(spacing: 6))) {
 				ForEach(items.indices, id: \.self) { index in
 					let item = items[index]
 					HStack(spacing: 4) {
 						Image(systemName: item.icon)
-							.font(.system(size: 11, weight: .semibold))
+							.font(.caption.weight(.semibold))
+							.accessibilityHidden(true)
 						Text(item.title)
-							.font(.system(size: 11, weight: .semibold))
+							.font(.caption.weight(.semibold))
+							.fixedSize(horizontal: false, vertical: true)
 					}
 					.foregroundStyle(item.color)
 					.padding(.horizontal, 8)
 					.padding(.vertical, 3.5)
-					.background(item.color.opacity(0.12), in: Capsule())
+					.background(BS.chipFill, in: Capsule())
 				}
 			}
 		}
@@ -105,7 +110,7 @@ extension CertificatesCellView {
 				case .red: return BS.danger
 				case .orange: return BS.warning
 				case .green: return BS.success
-				default: return BS.accent
+				default: return BS.accentText
 				}
 			}()
 			badges.append(_BadgeItem(

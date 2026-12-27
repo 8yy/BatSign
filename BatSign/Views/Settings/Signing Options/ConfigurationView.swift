@@ -242,7 +242,7 @@ private extension ConfigurationView {
 				if isCurrent {
 					Image(systemName: "checkmark.circle.fill")
 						.font(.system(size: 18, weight: .semibold))
-						.foregroundStyle(BS.accent)
+						.foregroundStyle(BS.accentText)
 						.accessibilityHidden(true)
 				} else {
 					Text(_changesLabel(changes))
@@ -309,7 +309,7 @@ private extension ConfigurationView {
 			} label: {
 				Text(.localized("Save Current Settings"))
 					.font(.subheadline.weight(.semibold))
-					.foregroundStyle(BS.accent)
+					.foregroundStyle(BS.accentText)
 			}
 			.buttonStyle(.plain)
 			.accessibilityHint(.localized("Snapshots the current settings as a new profile."))
@@ -372,10 +372,10 @@ private extension ConfigurationView {
 	func _iconWell(_ systemName: String) -> some View {
 		Image(systemName: systemName)
 			.font(.system(size: 17, weight: .semibold))
-			.foregroundStyle(BS.accent)
+			.foregroundStyle(BS.accentText)
 			.frame(width: 42, height: 42)
 			.background(
-				BS.accent.opacity(0.12),
+				BS.chipFill,
 				in: RoundedRectangle(cornerRadius: BS.radiusSmall, style: .continuous)
 			)
 			.accessibilityHidden(true)

@@ -39,7 +39,7 @@ enum WSRadius {
 // MARK: - Typography
 
 enum WSType {
-	static let heroTitle = Font.system(size: 34, weight: .bold)
+	static let heroTitle = Font.largeTitle.weight(.bold)
 	static let sectionTitle = Font.title2.weight(.bold)
 	static let cardTitle = Font.headline
 	static let cardSubtitle = Font.caption
@@ -53,24 +53,18 @@ enum WSType {
 enum WSSurface {
 	static let background = BS.screen
 	static let card = BS.cardFill
-	static let cardFaded = BS.cardFill.opacity(0.6)
+	static let cardFaded = BS.cardFillFaded
 	static let input = BS.chipFill
 }
 
 // MARK: - Semantic Colors
 
-/// The semantic aliases the older screens were written against. They are
-/// aliases and nothing more: every one of them points at the Bat palette's own
-/// value, so a consumer that still says `WSSemantic.error` paints
-/// `BS.danger` (0xFF383C / 0xFF4245) rather than the system red it used to
-/// get. Same type, same shape, same names — the colour under them changed.
-/// New code should say `BS.success` / `BS.warning` / `BS.danger` / `BS.accent`
-/// directly.
+/// Compatibility aliases for readable semantic foregrounds.
 enum WSSemantic {
 	static let success = BS.success
 	static let warning = BS.warning
 	static let error = BS.danger
-	static let info = BS.accent
+	static var info: Color { BS.accentText }
 }
 
 // MARK: - Empty State (unified across the app)

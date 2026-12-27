@@ -640,7 +640,7 @@ private struct _URLImportSheet: View {
 							address = pasted
 						}
 						.font(.caption.weight(.semibold))
-						.foregroundStyle(BS.accent)
+						.foregroundStyle(BS.accentText)
 					}
 				}
 				.padding(.horizontal, 14)
@@ -878,7 +878,7 @@ extension LibraryView {
 				} label: {
 					Image(systemName: _isPicked(app) ? "checkmark.circle.fill" : "circle")
 						.font(.system(size: 22, weight: .regular))
-						.foregroundStyle(_isPicked(app) ? BS.accent : Color.secondary.opacity(0.45))
+						.foregroundStyle(_isPicked(app) ? BS.accentText : BS.controlStroke)
 						.frame(width: 44, height: 44)
 				}
 				.buttonStyle(.plain)

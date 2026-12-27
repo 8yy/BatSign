@@ -143,7 +143,7 @@ struct BSAppIconView: View {
 	@Environment(\.colorScheme) private var colorScheme
 	@StateObject private var loader = BSAppIconLoader()
 
-	@AppStorage("BatSign.userTintColor") private var selectedColorHex: String = "#848ef9"
+	@AppStorage("BatSign.userTintColor") private var selectedColorHex: String = BS.defaultTintHex
 	@AppStorage("BatSign.shouldTintIcons") private var shouldTintIcons: Bool = false
 	@AppStorage("BatSign.shouldChangeIconsBasedOffStyle") private var shouldChangeIconsBasedOffStyle: Bool = false
 

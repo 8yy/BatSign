@@ -60,10 +60,19 @@ struct InstallPreviewView: View {
 	
 	// MARK: Body
 	var body: some View {
-		ZStack {
-			InstallProgressView(app: app, viewModel: viewModel)
-			_status()
-			_button()
+		GeometryReader { geometry in
+			ScrollView {
+				VStack(alignment: .leading, spacing: WSSpacing.lg) {
+					Spacer(minLength: WSSpacing.lg)
+					InstallProgressView(app: app, viewModel: viewModel)
+						.frame(maxWidth: .infinity)
+					Spacer(minLength: WSSpacing.lg)
+					_status()
+					_button()
+				}
+				.padding(WSSpacing.lg)
+				.frame(minHeight: geometry.size.height)
+			}
 		}
 		.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
 		.clipShape(RoundedRectangle(cornerRadius: BS.radiusCard, style: .continuous))
@@ -123,8 +132,9 @@ struct InstallPreviewView: View {
 		}
 			.font(.subheadline.weight(.medium))
 			.labelStyle(.titleAndIcon)
-			.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
-			.padding(WSSpacing.lg)
+			.foregroundStyle(BS.onSurface)
+			.fixedSize(horizontal: false, vertical: true)
+			.frame(maxWidth: .infinity, alignment: .leading)
 			.animation(.smooth, value: viewModel.statusImage)
 	}
 	
@@ -149,26 +159,24 @@ struct InstallPreviewView: View {
 					.padding(.vertical, 8)
 					.background(BS.accent, in: Capsule())
 				}
-				.padding(WSSpacing.lg)
 				.accessibilityHint(.localized("Opens the app on this device."))
 				.compatTransition()
 			} else if isHandOffActive {
 				Button(role: .destructive, action: _cancelInstall) {
 					Text(.localized("Cancel Install"))
 				}
-				.padding(WSSpacing.lg)
 				.accessibilityHint(.localized("Stops BatSign’s install server. Check the Home Screen to see whether iOS finished installing."))
 			} else if let package = savedArchiveForRecovery {
 				ShareLink(item: package) {
 					Text(.localized("Share IPA"))
 				}
-				.padding(WSSpacing.lg)
 			} else if didReachTerminalStatus {
 				Button(.localized("Close")) { dismiss() }
-					.padding(WSSpacing.lg)
 			}
 		}
-		.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: verifiedInstalled ? .bottomTrailing : .topTrailing)
+		.frame(maxWidth: .infinity, minHeight: 44, alignment: .trailing)
+		.fixedSize(horizontal: false, vertical: true)
+		.tint(BS.accentText)
 		.animation(.easeInOut(duration: 0.3), value: viewModel.isCompleted)
 	}
 

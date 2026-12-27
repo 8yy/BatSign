@@ -184,7 +184,7 @@ extension StorageView {
 		HStack(alignment: .top, spacing: 10) {
 			Image(systemName: "info.circle.fill")
 				.font(.system(size: 17, weight: .semibold))
-				.foregroundStyle(BS.accent)
+				.foregroundStyle(BS.accentText)
 				.accessibilityHidden(true)
 
 			Text(message)
@@ -209,10 +209,10 @@ extension StorageView {
 		return HStack(spacing: 12) {
 			Image(systemName: _icon(for: category))
 				.font(.system(size: 17, weight: .semibold))
-				.foregroundStyle(BS.accent)
+				.foregroundStyle(BS.accentText)
 				.frame(width: 42, height: 42)
 				.background(
-					BS.accent.opacity(0.12),
+					BS.chipFill,
 					in: RoundedRectangle(cornerRadius: BS.radiusSmall, style: .continuous)
 				)
 				.accessibilityHidden(true)
@@ -242,10 +242,10 @@ extension StorageView {
 		return HStack(spacing: 12) {
 			Image(systemName: "internaldrive")
 				.font(.system(size: 17, weight: .semibold))
-				.foregroundStyle(BS.accent)
+				.foregroundStyle(BS.accentText)
 				.frame(width: 42, height: 42)
 				.background(
-					BS.accent.opacity(0.12),
+					BS.chipFill,
 					in: RoundedRectangle(cornerRadius: BS.radiusSmall, style: .continuous)
 				)
 				.accessibilityHidden(true)
@@ -257,7 +257,7 @@ extension StorageView {
 
 			Text(verbatim: total.formattedByteCount)
 				.font(.footnote.weight(.bold).monospacedDigit())
-				.foregroundStyle(BS.accent)
+				.foregroundStyle(BS.accentText)
 		}
 		.padding(.horizontal, WSSpacing.lg)
 		.padding(.vertical, WSSpacing.md)
@@ -280,10 +280,10 @@ extension StorageView {
 			HStack(spacing: 12) {
 				Image(systemName: systemImage)
 					.font(.system(size: 17, weight: .semibold))
-					.foregroundStyle(BS.accent)
+					.foregroundStyle(BS.accentText)
 					.frame(width: 42, height: 42)
 					.background(
-						BS.accent.opacity(0.12),
+						BS.chipFill,
 						in: RoundedRectangle(cornerRadius: BS.radiusSmall, style: .continuous)
 					)
 					.accessibilityHidden(true)

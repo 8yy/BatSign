@@ -138,7 +138,7 @@ struct WSLockView: View {
 		_bsGlassSurface(cornerRadius: 48, reduceTransparency: _reduceTransparency) {
 			Image(systemName: "lock.shield.fill")
 				.font(.system(size: 38, weight: .light))
-				.foregroundStyle(BS.accent)
+				.foregroundStyle(BS.accentText)
 				.frame(width: 96, height: 96)
 		}
 		.accessibilityHidden(true)

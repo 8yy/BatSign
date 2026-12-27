@@ -314,7 +314,7 @@ struct TweakVaultView: View {
 										VStack(alignment: .leading, spacing: 3) {
 											Text(candidate.lastPathComponent).font(.subheadline.weight(.medium))
 											Text(candidate.pathComponents.suffix(4).joined(separator: "/")).font(.caption2).foregroundStyle(.secondary).lineLimit(2)
-											Text(candidate.pathExtension.uppercased()).font(.caption2.monospaced()).foregroundStyle(.tint)
+											Text(candidate.pathExtension.uppercased()).font(.caption2.monospaced()).foregroundStyle(BS.accentText)
 										}
 									}
 									.padding(WSSpacing.lg)
@@ -917,11 +917,11 @@ extension TweakVaultView {
 		HStack(spacing: 14) {
 			Button {
 				if _selectedURLs.contains(file.id) { _selectedURLs.remove(file.id) } else { _selectedURLs.insert(file.id) }
-			} label: { Image(systemName: _selectedURLs.contains(file.id) ? "checkmark.circle.fill" : "circle").foregroundStyle(_selectedURLs.contains(file.id) ? BS.accent : Color.secondary) }
+			} label: { Image(systemName: _selectedURLs.contains(file.id) ? "checkmark.circle.fill" : "circle").foregroundStyle(_selectedURLs.contains(file.id) ? BS.accentText : Color.secondary) }
 			.buttonStyle(.plain).accessibilityLabel(_selectedURLs.contains(file.id) ? .localized("Deselect File") : .localized("Select File"))
 			Image(systemName: file.kind.symbol)
 				.font(.body)
-				.foregroundStyle(.tint)
+				.foregroundStyle(BS.accentText)
 				.frame(width: 30)
 			VStack(alignment: .leading, spacing: 3) {
 				Text(file.url.lastPathComponent)
@@ -974,7 +974,7 @@ extension TweakVaultView {
 		HStack(spacing: 10) {
 			Button { _showManagedDetails = tweak } label: {
 				HStack(spacing: 10) {
-					Image(systemName: tweak.selectedVersion?.components.first.map { TweakFileKind(fileExtension: URL(fileURLWithPath: $0.fileName).pathExtension) == .deb ? "shippingbox" : "puzzlepiece.extension" } ?? "puzzlepiece.extension").foregroundStyle(.tint)
+					Image(systemName: tweak.selectedVersion?.components.first.map { TweakFileKind(fileExtension: URL(fileURLWithPath: $0.fileName).pathExtension) == .deb ? "shippingbox" : "puzzlepiece.extension" } ?? "puzzlepiece.extension").foregroundStyle(BS.accentText)
 					VStack(alignment: .leading, spacing: 3) {
 						Text(tweak.name).font(.subheadline.weight(.semibold)).foregroundStyle(.primary)
 						Text("\(tweak.selectedVersion?.label ?? "No version") · \(tweak.selectedVersion?.components.count ?? 0) components").font(.caption2).foregroundStyle(.secondary)
@@ -1212,7 +1212,7 @@ extension TweakVaultView {
 							}
 							Spacer()
 							if version.id == (_libraryStore.tweak(selected.id)?.selectedVersionID ?? selected.selectedVersionID) {
-								Image(systemName: "checkmark.circle.fill").foregroundStyle(.tint)
+								Image(systemName: "checkmark.circle.fill").foregroundStyle(BS.accentText)
 							} else {
 								Button("Select") { _libraryStore.selectVersion(version.id, for: selected.id) }
 							}

@@ -19,7 +19,7 @@ import NimbleViews
 /// files, and the `+` still opens it. What changed is that the four
 /// section headers are now four Bat eyebrow + card groups, the stock picker
 /// styles are menu rows in the same shape `SigningOptionsContent` draws, and
-/// the two bare green/blue state marks are `BS.success : BS.accent`.
+/// the two bare green/blue state marks are `BS.success : BS.accentText`.
 struct SigningTweaksView: View {
 	@State private var _isAddingPresenting = false
 	@StateObject private var _libraryStore = TweakLibraryStore.shared
@@ -178,10 +178,10 @@ extension SigningTweaksView {
 							HStack(spacing: 12) {
 								Image(systemName: isIncluded ? "checkmark.circle.fill" : "plus.circle")
 									.font(.system(size: 17, weight: .semibold))
-									.foregroundStyle(isIncluded ? BS.success : BS.accent)
+									.foregroundStyle(isIncluded ? BS.success : BS.accentText)
 									.frame(width: 42, height: 42)
 									.background(
-										(isIncluded ? BS.success : BS.accent).opacity(0.12),
+										BS.chipFill,
 										in: RoundedRectangle(cornerRadius: BS.radiusSmall, style: .continuous)
 									)
 									.accessibilityHidden(true)
@@ -255,10 +255,10 @@ extension SigningTweaksView {
 							HStack(spacing: 12) {
 								Image(systemName: isIncluded ? "checkmark.circle.fill" : "plus.circle")
 									.font(.system(size: 17, weight: .semibold))
-									.foregroundStyle(isIncluded ? BS.success : BS.accent)
+									.foregroundStyle(isIncluded ? BS.success : BS.accentText)
 									.frame(width: 42, height: 42)
 									.background(
-										(isIncluded ? BS.success : BS.accent).opacity(0.12),
+										BS.chipFill,
 										in: RoundedRectangle(cornerRadius: BS.radiusSmall, style: .continuous)
 									)
 									.accessibilityHidden(true)
@@ -309,10 +309,10 @@ extension SigningTweaksView {
 		HStack(spacing: 12) {
 			Image(systemName: icon)
 				.font(.system(size: 17, weight: .semibold))
-				.foregroundStyle(BS.accent)
+				.foregroundStyle(BS.accentText)
 				.frame(width: 42, height: 42)
 				.background(
-					BS.accent.opacity(0.12),
+					BS.chipFill,
 					in: RoundedRectangle(cornerRadius: BS.radiusSmall, style: .continuous)
 				)
 				.accessibilityHidden(true)
@@ -495,10 +495,10 @@ extension SigningTweaksView {
 		HStack(spacing: 12) {
 			Image(systemName: _symbol(for: tweak))
 				.font(.system(size: 17, weight: .semibold))
-				.foregroundStyle(BS.accent)
+				.foregroundStyle(BS.accentText)
 				.frame(width: 42, height: 42)
 				.background(
-					BS.accent.opacity(0.12),
+					BS.chipFill,
 					in: RoundedRectangle(cornerRadius: BS.radiusSmall, style: .continuous)
 				)
 				.accessibilityHidden(true)

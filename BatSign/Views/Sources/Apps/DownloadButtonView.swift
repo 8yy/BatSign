@@ -31,13 +31,13 @@ struct DownloadButtonView: View {
 						ZStack {
 							Circle()
 								.trim(from: 0, to: downloadProgress)
-								.stroke(BS.accent, style: StrokeStyle(lineWidth: 2.3, lineCap: .round))
+								.stroke(BS.accentText, style: StrokeStyle(lineWidth: 2.3, lineCap: .round))
 								.rotationEffect(.degrees(-90))
 								.frame(width: 31, height: 31)
 								.animation(.smooth, value: downloadProgress)
 
 							Image(systemName: downloadProgress >= 0.75 ? "archivebox" : "square.fill")
-								.foregroundStyle(BS.accent)
+								.foregroundStyle(BS.accentText)
 								.font(.footnote).bold()
 						}
 					}
@@ -63,7 +63,7 @@ struct DownloadButtonView: View {
 					Text(.localized("Get"))
 						.lineLimit(0)
 						.font(.headline.bold())
-						.foregroundStyle(BS.accent)
+						.foregroundStyle(BS.accentText)
 						.padding(.horizontal, 24)
 						.padding(.vertical, 6)
 						// One surface, and the system's own where there is one. The

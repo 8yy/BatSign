@@ -212,7 +212,7 @@ struct LibraryAppOptionsView: View {
             .padding(.horizontal, 8)
         }
         .buttonStyle(.plain)
-        .foregroundStyle(role == .destructive ? Color.red : Color.primary)
+        .foregroundStyle(role == .destructive ? BS.danger : BS.primary)
         .accessibilityIdentifier(identifier)
     }
 }

@@ -2,109 +2,141 @@
 //  AppearanceTintColorView.swift
 //  BatSign
 //
-//  Created by samara on 14.06.2025.
-//
 
 import SwiftUI
 import UIKit
 
-// MARK: - View
+/// Kept as a standalone destination for any existing callers; Appearance embeds
+/// these same controls directly, without an intermediary settings page.
 struct AppearanceTintColorView: View {
-	@AppStorage("BatSign.userTintColor") private var _selectedColorHex: String = "#848ef9"
-	private let _tintOptions: [(name: String, hex: String)] = [
-		("Default", 		"#848ef9"),
-		("V2", 				"#B496DC"),
-		("Berry",   		"#ff7a83"),
-		("Cool Blue", 		"#4161F1"),
-		("Fuchsia", 		"#FF00FF"),
-		("Protokolle", 		"#4CD964"),
-		("Aidoku", 			"#FF2D55"),
-		("Clock", 			"#FF9500"),
-		("Peculiar", 		"#4860e8"),
-		("Very Peculiar", 	"#5394F7"),
-		("Emily",			"#e18aab")
-	]
-
-	// MARK: Body
 	var body: some View {
-		ScrollView {
-			VStack(alignment: .leading, spacing: WSSpacing.sectionGap) {
-				VStack(alignment: .leading, spacing: WSSpacing.sm) {
-					BSSectionHeader(title: .localized("Presets"))
-						.accessibilityAddTraits(.isHeader)
-
-					ScrollView(.horizontal, showsIndicators: false) {
-						LazyHGrid(rows: [GridItem(.fixed(100))], spacing: 12) {
-							ForEach(_tintOptions, id: \.hex) { option in
-								_option(option)
-							}
-						}
-						.padding(.trailing, WSSpacing.screenPadding)
-					}
-				}
+		Form {
+			Section {
+				AppearanceTintColorControls()
+			} footer: {
+				Text(.localized("Your original color is preserved. Display colors adapt for contrast in light and dark appearances."))
 			}
-			.padding(.horizontal, WSSpacing.screenPadding)
-			.padding(.top, WSSpacing.xs)
-			.padding(.bottom, WSSpacing.xxl)
+			.listRowBackground(BS.cardFill)
 		}
-		.bsScreen()
-		.scrollIndicators(.hidden)
+		.scrollContentBackground(.hidden)
+		.background(BS.screen.ignoresSafeArea())
+		.tint(BS.accentText)
 		.navigationTitle(.localized("Accent Color"))
-		.onChange(of: _selectedColorHex) { value in
-			UIApplication.topViewController()?.view.window?.tintColor = UIColor(Color(hex: value))
-		}
 	}
 }
 
-// MARK: - Rows
-private extension AppearanceTintColorView {
-	/// One preset: the swatch it applies, its name, and the mark that says it
-	/// is the one in use. The selected stroke is drawn from the option's own
-	/// colour so the frame reads as the tint arriving, not as a generic focus.
-	@ViewBuilder
-	func _option(_ option: (name: String, hex: String)) -> some View {
-		let color = Color(hex: option.hex)
-		let isSelected = _selectedColorHex == option.hex
+struct AppearanceTintColorControls: View {
+	@Environment(\.colorScheme) private var _colorScheme
+	// Empty is a read-only fallback for an absent preference, not a new default
+	// written to storage. The palette resolves absence to the app's existing blue.
+	@AppStorage("BatSign.userTintColor") private var _selectedColorHex = ""
 
-		Button {
-			withAnimation(.easeInOut(duration: 0.18)) {
-				_selectedColorHex = option.hex
+	private let _options: [(name: String, rgb: UInt32)] = [
+		("Blue", 0x0088FF),
+		("Purple", 0x7856D8),
+		("Rose", 0xC93667),
+		("Orange", 0xBF5700),
+		("Green", 0x267C43),
+		("Teal", 0x007D86)
+	]
+
+	private var _selectedRGB: UInt32? {
+		var hex = _selectedColorHex.trimmingCharacters(in: .whitespacesAndNewlines)
+		if hex.hasPrefix("#") { hex.removeFirst() }
+		guard hex.count == 6 else { return nil }
+		return UInt32(hex, radix: 16)
+	}
+
+	private var _customColor: Binding<Color> {
+		Binding(
+			get: {
+				Color(bsHex: _selectedRGB ?? 0x0088FF)
+			},
+			set: { color in
+				// Resolve and convert to sRGB. Keep the user's valid chosen RGB, not
+				// the contrast-adjusted display role, and never save failed conversion.
+				let traits = UITraitCollection(userInterfaceStyle: _colorScheme == .dark ? .dark : .light)
+				let resolved = UIColor(color).resolvedColor(with: traits)
+				guard let space = CGColorSpace(name: CGColorSpace.sRGB),
+					  let converted = resolved.cgColor.converted(to: space, intent: .defaultIntent, options: nil),
+					  let components = converted.components, components.count >= 3,
+					  components.prefix(3).allSatisfy({ $0.isFinite }) else { return }
+				let rgb = components.prefix(3).map { Int((min(1, max(0, $0)) * 255).rounded()) }
+				_selectedColorHex = String(format: "#%02X%02X%02X", rgb[0], rgb[1], rgb[2])
 			}
-		} label: {
-			VStack(spacing: 8) {
-				Circle()
-					.fill(color)
-					.frame(width: 30, height: 30)
-					.overlay(
-						Circle()
-							.strokeBorder(BS.stroke, lineWidth: 2)
-					)
+		)
+	}
 
-				Text(option.name)
-					.font(.subheadline)
+	var body: some View {
+		LazyVGrid(columns: [GridItem(.adaptive(minimum: 80), spacing: 10)], spacing: 10) {
+			ForEach(_options, id: \.rgb) { option in
+				_option(option)
+			}
+		}
+		.padding(.vertical, 8)
+
+		ColorPicker(.localized("Custom Color"), selection: _customColor, supportsOpacity: false)
+			.accessibilityHint(.localized("Choose an accent color. Its display brightness adapts for contrast."))
+			.accessibilityIdentifier("appearance.tint.custom")
+
+		HStack(spacing: 12) {
+			Image(systemName: "checkmark")
+				.font(.body.weight(.semibold))
+				.foregroundStyle(BS.onAccent)
+				.frame(width: 44, height: 44)
+				.background(BS.accent, in: RoundedRectangle(cornerRadius: BS.radiusSmall))
+				.accessibilityHidden(true)
+			VStack(alignment: .leading, spacing: 3) {
+				Text(.localized("Accent Preview"))
+					.font(.subheadline.weight(.semibold))
+					.foregroundStyle(BS.accentText)
+				Text(.localized("Buttons and readable highlights"))
+					.font(.footnote)
 					.foregroundStyle(.secondary)
 			}
-			.frame(width: 120, height: 100)
-			.background(BS.cardFill)
-			.clipShape(RoundedRectangle(cornerRadius: BS.radiusCard, style: .continuous))
-			.overlay(
-				RoundedRectangle(cornerRadius: BS.radiusCard, style: .continuous)
-					.strokeBorder(isSelected ? color : .clear, lineWidth: 2)
-			)
-			.overlay(alignment: .topTrailing) {
-				if isSelected {
-					Image(systemName: "checkmark.circle.fill")
-						.font(.system(size: 18, weight: .semibold))
-						.foregroundStyle(color)
-						.padding(8)
-						.accessibilityHidden(true)
-				}
+		}
+		.padding(.vertical, 4)
+		.accessibilityElement(children: .combine)
+	}
+
+	private func _option(_ option: (name: String, rgb: UInt32)) -> some View {
+		let selected = (_selectedRGB ?? 0x0088FF) == option.rgb
+		let display = Color(uiColor: BS.accentUIColor(for: String(format: "#%06X", option.rgb)))
+		return Button {
+			guard !selected else { return }
+			BSHaptics.tap()
+			_selectedColorHex = String(format: "#%06X", option.rgb)
+		} label: {
+			VStack(spacing: 7) {
+				Circle()
+					.fill(display)
+					.frame(width: 30, height: 30)
+					.overlay {
+						if selected {
+							Image(systemName: "checkmark")
+								.font(.caption.weight(.bold))
+								.foregroundStyle(Color.white)
+						}
+					}
+				Text(.localized(option.name))
+					.font(.caption.weight(.medium))
+					.foregroundStyle(.primary)
+					.fixedSize(horizontal: false, vertical: true)
 			}
-			.accessibilityElement(children: .ignore)
-			.accessibilityLabel(Text(option.name))
-			.accessibilityValue(isSelected ? Text("Selected") : Text("Not selected"))
+			.padding(8)
+			.frame(maxWidth: .infinity, minHeight: 72)
+			.background(BS.chipFill, in: RoundedRectangle(cornerRadius: BS.radiusSmall))
+			.overlay {
+				RoundedRectangle(cornerRadius: BS.radiusSmall)
+					.strokeBorder(selected ? BS.accentText : BS.controlStroke, lineWidth: selected ? 2 : 1)
+			}
+			.contentShape(Rectangle())
 		}
 		.buttonStyle(.plain)
-		.accessibilityAddTraits(isSelected ? .isSelected : [])
+		.accessibilityElement(children: .ignore)
+		.accessibilityLabel(.localized(option.name))
+		.accessibilityValue(selected ? String.localized("Selected") : String.localized("Not selected"))
+		.accessibilityAddTraits(selected ? .isSelected : [])
+		.accessibilityIdentifier("appearance.tint.preset.\(option.name.lowercased())")
 	}
 }

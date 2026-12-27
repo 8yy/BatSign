@@ -2,181 +2,198 @@
 //  AppearanceView.swift
 //  BatSign
 //
-//  Created by samara on 7.05.2025.
-//
 
 import SwiftUI
-import NimbleViews
 import UIKit
 
-// MARK: - View
 struct AppearanceView: View {
-	@AppStorage("BatSign.userInterfaceStyle")
-	private var _userIntefacerStyle: Int = UIUserInterfaceStyle.unspecified.rawValue
+	@Environment(\.dynamicTypeSize) private var _dynamicTypeSize
+	@Environment(\.colorSchemeContrast) private var _contrast
+	@Environment(\.accessibilityReduceTransparency) private var _reduceTransparency
+	@Environment(\.accessibilityReduceMotion) private var _reduceMotion
+	@AppStorage("BatSign.userInterfaceStyle") private var _style = UIUserInterfaceStyle.unspecified.rawValue
+	@AppStorage("BatSign.liquidGlassLevel") private var _glassLevel = BSGlassLevel.standard.rawValue
+	@AppStorage("islandSkin") private var _islandSkin = "pixel"
 
-	@AppStorage("BatSign.liquidGlassLevel")
-	private var _glassLevel: Double = BSGlassLevel.standard.rawValue
-
-	@AppStorage("BatSign.userTintColor")
-	private var _selectedColorHex: String = "#848ef9"
-
-	private var _tintColorBinding: Binding<Color> {
-		Binding(
-			get: { Color(hex: _selectedColorHex) },
-			set: { _selectedColorHex = $0.toHex() }
-		)
-	}
-
-	// MARK: Body
-	var body: some View {
-		ScrollView {
-			VStack(alignment: .leading, spacing: WSSpacing.sectionGap) {
-				_themeCard()
-				_glassCard()
-				_colorCard()
-			}
-			.padding(.horizontal, WSSpacing.screenPadding)
-			.padding(.top, WSSpacing.xs)
-			.padding(.bottom, WSSpacing.xxl)
-		}
-		.bsScreen()
-		.scrollIndicators(.hidden)
-		.navigationTitle(.localized("Appearance"))
-		.onChange(of: _userIntefacerStyle) { value in
-			// Both halves of the appearance have to be told, and they have to be
-			// told the same thing. The app's own screens follow the
-			// `preferredColorScheme` that `BatSignApp` derives from this same
-			// stored value, so they have already changed by the time this runs;
-			// what still needs saying is the window's override, because UIKit
-			// surfaces — alerts, context menus, the share sheet — are not SwiftUI
-			// views and follow their window instead.
-			//
-			// `.unspecified` is the point of "Default": it hands the decision back
-			// to the iPhone rather than picking one.
-			let style = UIUserInterfaceStyle(rawValue: value) ?? .unspecified
-			let window = UIApplication.topViewController()?.view.window
-				?? UIApplication.shared.connectedScenes
-					.compactMap { ($0 as? UIWindowScene)?.keyWindow }
-					.first
-			window?.overrideUserInterfaceStyle = style
-		}
-	}
-
-	/// The appearance picker's own binding, so the fade begins on the tap.
-	///
-	/// The snapshot a cross-fade is made of has to be of the appearance being
-	/// left behind, and by the time `onChange` runs the new one is already the
-	/// trait the window reports. The write is therefore wrapped: snapshot, then
-	/// write, and the window's own override is still applied underneath by the
-	/// `onChange` above, which every path that changes this value goes through.
 	private var _styleBinding: Binding<Int> {
 		Binding(
-			get: { _userIntefacerStyle },
-			set: { newValue in
-				guard newValue != _userIntefacerStyle else { return }
-				BSAppearanceStyle.stored = newValue
-			}
+			get: { UIUserInterfaceStyle(rawValue: _style)?.rawValue ?? 0 },
+			set: { BSAppearanceStyle.stored = $0 }
 		)
 	}
 
-	/// The chosen glass level, as a binding the rows share.
 	private var _levelBinding: Binding<BSGlassLevel> {
 		Binding(
 			get: { BSGlassLevel(rawValue: _glassLevel) ?? .standard },
-			set: { _glassLevel = $0.rawValue; BSSurface.level = $0 }
+			set: { _glassLevel = $0.rawValue }
 		)
 	}
-}
 
-// MARK: - Cards
-private extension AppearanceView {
-	@ViewBuilder
-	func _themeCard() -> some View {
-		VStack(alignment: .leading, spacing: WSSpacing.sm) {
-			BSSectionHeader(title: .localized("Theme"))
-				.accessibilityAddTraits(.isHeader)
-
-			VStack(spacing: 0) {
-				Picker(.localized("Appearance"), selection: _styleBinding) {
-					ForEach(UIUserInterfaceStyle.allCases.sorted(by: { $0.rawValue < $1.rawValue }), id: \.rawValue) { style in
-						Text(style.label).tag(style.rawValue)
-					}
+	var body: some View {
+		Form {
+			Section {
+				LazyVGrid(columns: _themeColumns, spacing: 12) {
+					_themeChoice(.unspecified, title: "System")
+					_themeChoice(.light, title: "Light")
+					_themeChoice(.dark, title: "Dark")
 				}
-				.pickerStyle(.segmented)
-				.tint(BS.accent)
-				.padding(.horizontal, 16)
-				.padding(.vertical, 12)
-				.accessibilityLabel(.localized("Appearance"))
+				.padding(.vertical, 8)
+			} header: {
+				Text(.localized("Theme"))
+			} footer: {
+				Text(.localized("System follows your device’s appearance, including its schedule."))
 			}
-			.bsCard()
-		}
-	}
+			.listRowBackground(BS.cardFill)
 
-	/// iOS 27's transparency slider, as its five published positions. Each row
-	/// previews the real surface over colour, so what the picker promises is
-	/// what the tab bar and every panel will look like — the same tokens, drawn
-	/// by the same code.
-	@ViewBuilder
-	func _glassCard() -> some View {
-		let levels = BSGlassLevel.allCases
+			Section {
+				AppearanceTintColorControls()
+			} header: {
+				Text(.localized("Accent Color"))
+			} footer: {
+				Text(.localized("Your chosen color is kept. BatSign adjusts its brightness for readable buttons, links, and selection marks in each appearance."))
+			}
+			.listRowBackground(BS.cardFill)
 
-		VStack(alignment: .leading, spacing: WSSpacing.sm) {
-			BSSectionHeader(title: .localized("Liquid Glass"))
-				.accessibilityAddTraits(.isHeader)
-
-			VStack(spacing: 0) {
-				ForEach(Array(levels.enumerated()), id: \.element.id) { index, level in
+			Section {
+				ForEach(BSGlassLevel.allCases) { level in
 					BSGlassLevelRow(level: level, selected: _levelBinding)
-
-					if index < levels.count - 1 {
-						Divider()
-							.padding(.leading, 72)
-							.padding(.trailing, 16)
-					}
 				}
+			} header: {
+				Text(.localized("Liquid Glass"))
+			} footer: {
+				Text(.localized("Reduce Transparency takes priority over the glass preset."))
 			}
-			.bsCard()
+			.listRowBackground(BS.cardFill)
+
+			Section {
+				Picker(.localized("Dynamic Island Skin"), selection: $_islandSkin) {
+					Text(.localized("Pixel Bat (default)")).tag("pixel")
+					Text(.localized("Winged Bat")).tag("bat")
+					Text(.localized("Minimal")).tag("minimal")
+					Text(.localized("Block Press")).tag("block")
+				}
+				if !_hasLiveActivityExtension {
+					Label(.localized("Live Activity is unavailable in this signed build. Its extension needs a matching provisioning profile."), systemImage: "info.circle")
+						.font(.footnote)
+						.foregroundStyle(.secondary)
+				}
+			} header: {
+				Text(.localized("Live Activity"))
+			}
+			.listRowBackground(BS.cardFill)
+
+			Section {
+				_status("Increase Contrast", enabled: _contrast == .increased)
+				_status("Reduce Transparency", enabled: _reduceTransparency)
+				_status("Reduce Motion", enabled: _reduceMotion)
+			} header: {
+				Text(.localized("System Accessibility"))
+			} footer: {
+				Text(.localized("These settings are managed in iOS Settings → Accessibility → Display & Text Size or Motion. BatSign follows them automatically."))
+			}
+			.listRowBackground(BS.cardFill)
+			.accessibilityIdentifier("appearance.system-summary")
+		}
+		.formStyle(.grouped)
+		.scrollContentBackground(.hidden)
+		.background(BS.screen.ignoresSafeArea())
+		.tint(BS.accentText)
+		.navigationTitle(.localized("Appearance"))
+		.navigationBarTitleDisplayMode(.inline)
+		.accessibilityIdentifier("appearance.form")
+	}
+
+	private var _themeColumns: [GridItem] {
+		_dynamicTypeSize.isAccessibilitySize
+			? [GridItem(.flexible())]
+			: [GridItem(.adaptive(minimum: 80), spacing: 12)]
+	}
+
+	private var _hasLiveActivityExtension: Bool {
+		(Bundle.main.builtInPlugInsURL.flatMap {
+			try? FileManager.default.contentsOfDirectory(at: $0, includingPropertiesForKeys: nil)
+		} ?? []).contains { $0.pathExtension == "appex" && $0.lastPathComponent.contains("LiveActivity") }
+	}
+
+	private func _status(_ title: String, enabled: Bool) -> some View {
+		LabeledContent {
+			Text(enabled ? String.localized("On") : String.localized("Off"))
+				.foregroundStyle(.secondary)
+		} label: {
+			Text(.localized(title))
 		}
 	}
 
-	@ViewBuilder
-	func _colorCard() -> some View {
-		VStack(alignment: .leading, spacing: WSSpacing.sm) {
-			BSSectionHeader(title: .localized("Accent Color"))
-				.accessibilityAddTraits(.isHeader)
-
-			VStack(spacing: 0) {
-				HStack(spacing: 12) {
-					Image(systemName: "paintpalette")
-						.font(.system(size: 17, weight: .semibold))
-						.foregroundStyle(BS.accent)
-						.frame(width: 42, height: 42)
-						.background(BS.accent.opacity(0.12), in: RoundedRectangle(cornerRadius: BS.radiusSmall, style: .continuous))
-						.accessibilityHidden(true)
-
-					ColorPicker(
-						.localized("Accent Color"),
-						selection: _tintColorBinding,
-						supportsOpacity: false
-					)
+	private func _themeChoice(_ style: UIUserInterfaceStyle, title: String) -> some View {
+		let selected = _styleBinding.wrappedValue == style.rawValue
+		return Button {
+			guard !selected else { return }
+			BSHaptics.tap()
+			_styleBinding.wrappedValue = style.rawValue
+		} label: {
+			VStack(spacing: 10) {
+				BSThemePreview(style: style)
+					.frame(height: 94)
+					.accessibilityHidden(true)
+				Text(.localized(title))
 					.font(.subheadline.weight(.semibold))
 					.foregroundStyle(.primary)
-				}
-				.padding(.horizontal, 16)
-				.padding(.vertical, 12)
-				.frame(maxWidth: .infinity, alignment: .leading)
+					.fixedSize(horizontal: false, vertical: true)
+				Image(systemName: selected ? "checkmark.circle.fill" : "circle")
+					.font(.body)
+					.foregroundStyle(selected ? BS.accentText : BS.secondary)
+					.accessibilityHidden(true)
 			}
-			.bsCard()
+			.padding(8)
+			.frame(maxWidth: .infinity, minHeight: 44)
+			.background(BS.chipFill, in: RoundedRectangle(cornerRadius: BS.radiusSmall))
+			.overlay {
+				RoundedRectangle(cornerRadius: BS.radiusSmall)
+					.strokeBorder(selected ? BS.accentText : BS.controlStroke, lineWidth: selected ? 2 : 1)
+			}
+			.contentShape(Rectangle())
 		}
+		.buttonStyle(.plain)
+		.accessibilityElement(children: .ignore)
+		.accessibilityLabel(.localized(title))
+		.accessibilityValue(selected ? String.localized("Selected") : String.localized("Not selected"))
+		.accessibilityHint(.localized("Changes the app’s appearance"))
+		.accessibilityAddTraits(selected ? .isSelected : [])
+		.accessibilityIdentifier("appearance.theme.\(title.lowercased())")
 	}
 }
 
-// MARK: - The Liquid Glass picker row
+/// Decorative miniature only; the button carries the accessible name and state.
+private struct BSThemePreview: View {
+	let style: UIUserInterfaceStyle
 
-/// One position of the transparency slider, with the surface itself as the
-/// preview: the row's glass is drawn by the same `bsGlassPanel` the whole app
-/// uses, over a small patch of colour so the transparency is actually visible
-/// rather than asserted.
+	var body: some View {
+		HStack(spacing: 0) {
+			if style != .dark { _half(dark: false) }
+			if style != .light { _half(dark: true) }
+		}
+		.clipShape(RoundedRectangle(cornerRadius: 9))
+		.overlay {
+			RoundedRectangle(cornerRadius: 9).strokeBorder(BS.controlStroke, lineWidth: 1)
+		}
+	}
+
+	private func _half(dark: Bool) -> some View {
+		VStack(alignment: .leading, spacing: 7) {
+			Capsule().fill(dark ? Color.white : Color.black).frame(width: 18, height: 4)
+			RoundedRectangle(cornerRadius: 4)
+				.fill(dark ? Color(white: 0.24) : Color.white)
+				.frame(height: 24)
+			Capsule().fill(dark ? Color(white: 0.65) : Color(white: 0.35)).frame(height: 4)
+			Capsule().fill(BS.accent).frame(width: 20, height: 7)
+			Spacer(minLength: 0)
+		}
+		.padding(10)
+		.frame(maxWidth: .infinity, maxHeight: .infinity)
+		.background(dark ? Color(white: 0.08) : Color(white: 0.93))
+	}
+}
+
 private struct BSGlassLevelRow: View {
 	let level: BSGlassLevel
 	@Binding var selected: BSGlassLevel
@@ -185,60 +202,49 @@ private struct BSGlassLevelRow: View {
 
 	var body: some View {
 		Button {
+			guard !isSelected else { return }
 			BSHaptics.tap()
 			selected = level
 		} label: {
 			HStack(spacing: 12) {
-				_preview
-				VStack(alignment: .leading, spacing: 2) {
+				_preview.accessibilityHidden(true)
+				VStack(alignment: .leading, spacing: 3) {
 					Text(level.label)
 						.font(.body.weight(.semibold))
-						.foregroundStyle(Color.primary)
+						.foregroundStyle(.primary)
 					Text(level.detail)
 						.font(.footnote)
 						.foregroundStyle(.secondary)
-						.lineLimit(2)
-						.multilineTextAlignment(.leading)
+						.fixedSize(horizontal: false, vertical: true)
 				}
-				Spacer(minLength: 8)
+				Spacer(minLength: 4)
 				if isSelected {
 					Image(systemName: "checkmark")
-						.font(.system(size: 15, weight: .semibold))
-						.foregroundStyle(BS.accent)
+						.font(.body.weight(.semibold))
+						.foregroundStyle(BS.accentText)
 				}
 			}
-			.padding(.horizontal, 16)
-			.padding(.vertical, 12)
-			.frame(maxWidth: .infinity, alignment: .leading)
+			.frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
 			.contentShape(Rectangle())
 		}
 		.buttonStyle(.plain)
+		.accessibilityElement(children: .ignore)
 		.accessibilityLabel(level.label)
-		.accessibilityValue(isSelected ? .localized("Selected") : .localized("Not selected"))
+		.accessibilityValue(isSelected ? String.localized("Selected") : String.localized("Not selected"))
+		.accessibilityHint(level.detail)
 		.accessibilityAddTraits(isSelected ? .isSelected : [])
+		.accessibilityIdentifier("appearance.glass.\(level.rawValue)")
 	}
 
-	/// A capsule of glass over a gradient, drawn at this row's level — the
-	/// transparency reads immediately because colour is behind it.
 	private var _preview: some View {
 		ZStack {
-			LinearGradient(
-				colors: [Color(bsLight: 0x0088FF, bsDark: 0x0091FF),
-						 Color(bsLight: 0xCB30E0, bsDark: 0xDB34F2),
-						 Color(bsLight: 0xFF8D28, bsDark: 0xFF9230)],
-				startPoint: .topLeading, endPoint: .bottomTrailing
-			)
-			Rectangle().fill(.clear).frame(width: 44, height: 26)
-				.background(
-					Capsule()
-						.fill(BSSurface.glassFill(at: level))
-				)
-				.overlay(
-					Capsule()
-						.strokeBorder(BSSurface.rim, lineWidth: 0.6)
-				)
+			LinearGradient(colors: [.blue, .purple, .orange], startPoint: .topLeading, endPoint: .bottomTrailing)
+			Capsule()
+				.fill(BSSurface.glassFill(at: level))
+				.padding(4)
 		}
-		.frame(width: 44, height: 26)
+		.frame(width: 44, height: 30)
 		.clipShape(Capsule())
+		.overlay(Capsule().strokeBorder(BS.controlStroke, lineWidth: 1))
 	}
 }

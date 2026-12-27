@@ -278,7 +278,7 @@ struct UpdatesView: View {
 		HStack(spacing: WSSpacing.md) {
 			Image(systemName: isActive ? "square.and.arrow.down.fill" : "hourglass")
 				.font(.title3)
-				.foregroundStyle(isActive ? BS.accent : Color.secondary)
+				.foregroundStyle(isActive ? BS.accentText : Color.secondary)
 				.frame(width: 30)
 
 			VStack(alignment: .leading, spacing: 2) {

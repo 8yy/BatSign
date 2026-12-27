@@ -25,6 +25,7 @@ import CoreData
 import AltSourceKit
 import NukeUI
 import NimbleViews
+import CryptoKit
 
 // MARK: - Palette
 
@@ -32,13 +33,13 @@ import NimbleViews
 /// the storefront's black ground with #1C1C1E cards, and in light mode the same
 /// layout in light greys — one set of tokens, both appearances correct.
 enum BSStore {
-	static var ground: Color { Color(uiColor: .systemBackground) }
-	static var card: Color { Color(uiColor: .secondarySystemBackground) }
-	static var cardElevated: Color { Color(uiColor: .tertiarySystemBackground) }
-	static var separator: Color { Color(uiColor: .separator) }
-	static var secondary: Color { Color(uiColor: .secondaryLabel) }
-	static var tertiary: Color { Color(uiColor: .tertiaryLabel) }
-	static var blue: Color { BS.accent }
+	static var ground: Color { BS.screen }
+	static var card: Color { BS.cardFill }
+	static var cardElevated: Color { BS.chipFill }
+	static var separator: Color { BS.strokeSoft }
+	static var secondary: Color { BS.secondary }
+	static var tertiary: Color { BS.tertiary }
+	static var blue: Color { BS.accentText }
 
 	/// "THURSDAY, SEPTEMBER 12".
 	static var eyebrowFont: Font { .footnote.weight(.semibold) }
@@ -166,12 +167,6 @@ struct BSStoryCard: View {
 				RoundedRectangle(cornerRadius: 24, style: .continuous)
 					.strokeBorder(BSSurface.rim.opacity(0.9), lineWidth: 0.8)
 			}
-			.overlay(alignment: .top) {
-				LinearGradient(colors: [.white.opacity(0.45), .white.opacity(0.06), .clear], startPoint: .top, endPoint: .bottom)
-					.frame(height: 92)
-					.clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
-					.allowsHitTesting(false)
-			}
 			.clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
 			.shadow(color: tint.opacity(0.22), radius: 18, y: 8)
 		.task(id: bannerCandidate) {
@@ -187,35 +182,16 @@ struct BSStoryCard: View {
 		}
 	}
 
-	/// The artwork area.
-	///
-	/// Sized by a colour and then decorated with backgrounds and overlays, never
-	/// assembled as ZStack siblings: a fill-cropped image has no intrinsic size,
-	/// so as a sibling it inflates the stack and pushes the story text past the
-	/// card's fixed height where the strip below clips it. Overlays are sized by
-	/// their parent, so the artwork cannot move the text.
-	private var banner: some View {
-		Color.clear
-			.frame(height: BSStore.bannerHeight)
-			.background { bannerGround }
-			.overlay {
-				RoundedRectangle(cornerRadius: 24, style: .continuous)
-					.fill(BSSurface.glassMaterial.opacity(0.22))
-					.overlay {
-						RoundedRectangle(cornerRadius: 24, style: .continuous)
-							.strokeBorder(BSSurface.rim.opacity(0.75), lineWidth: 0.7)
-					}
-					.overlay(alignment: .top) {
-						LinearGradient(colors: [.white.opacity(0.42), .white.opacity(0.04), .clear], startPoint: .top, endPoint: .bottom)
-							.frame(height: 100)
-							.clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
-					}
-					.allowsHitTesting(false)
+		/// Text sizes the banner at accessibility sizes; artwork remains a background.
+		private var banner: some View {
+			VStack(spacing: 0) {
+				Spacer(minLength: 32)
+				storyText
 			}
-			.overlay { scrim }
-			.overlay(alignment: .bottomLeading) { storyText }
+			.frame(minHeight: BSStore.bannerHeight)
+			.background { bannerGround }
 			.clipped()
-	}
+		}
 
 	@ViewBuilder
 	private var bannerGround: some View {
@@ -253,20 +229,6 @@ struct BSStoryCard: View {
 		}
 	}
 
-	/// The scrim the text sits on. It starts low because the ground is a blur:
-	/// the artwork has no hard edges for the title to fight, so only the bottom
-	/// third needs holding down.
-	private var scrim: some View {
-		LinearGradient(
-			stops: [
-				.init(color: .clear, location: 0.1),
-				.init(color: .black.opacity(0.22), location: 0.5),
-				.init(color: .black.opacity(0.88), location: 1),
-			],
-			startPoint: .top,
-			endPoint: .bottom
-		)
-	}
 
 	private var storyText: some View {
 		VStack(alignment: .leading, spacing: 7) {
@@ -286,9 +248,8 @@ struct BSStoryCard: View {
 				.fixedSize(horizontal: false, vertical: true)
 		}
 		.frame(maxWidth: .infinity, alignment: .leading)
-		.padding(.horizontal, 16)
-		.padding(.bottom, 16)
-		.shadow(color: .black.opacity(0.55), radius: 8, y: 2)
+			.padding(16)
+			.background(.black.opacity(0.82))
 	}
 
 	private var infoStrip: some View {
@@ -318,20 +279,7 @@ struct BSStoryCard: View {
 		}
 		.padding(.horizontal, 14)
 		.padding(.vertical, 13)
-		// The App Store's strip: the card's own colour carried down past the
-		// artwork as a darker glass, so the icon and the button stand on the
-		// brand instead of on the card's flat grey. The screen's own ground
-		// under the tint is what makes it darker than the banner above it.
-		.background {
-			ZStack {
-				Color(uiColor: .systemBackground)
-				LinearGradient(
-					colors: [tint.opacity(0.40), tint.opacity(0.12)],
-					startPoint: .topLeading,
-					endPoint: .bottomTrailing
-				)
-			}
-		}
+			.background(BS.cardFill)
 	}
 }
 
@@ -379,26 +327,30 @@ struct BSStoreRow: View {
 	/// Whether the row carries its GET pill. Kept switchable because a row can
 	/// also be *picked* — a multi-sign run takes several apps at once, and a
 	/// pill that downloads one of them belongs to the other mode.
-	var showsPill: Bool = true
+		var showsPill: Bool = true
+		@Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
-	var body: some View {
-		VStack(spacing: 0) {
-			HStack(spacing: 12) {
+		var body: some View {
+			VStack(spacing: 0) {
+				(dynamicTypeSize.isAccessibilitySize
+					? AnyLayout(VStackLayout(alignment: .leading, spacing: 12))
+					: AnyLayout(HStackLayout(spacing: 12))) {
 				WSAppIcon(url: app.iconURL, size: 60, cornerRadius: 13.5)
 
 				VStack(alignment: .leading, spacing: 2) {
 					Text(app.currentName)
-						.font(.system(size: 17, weight: .semibold))
-						.lineLimit(1)
+						.font(.body.weight(.semibold))
+						.foregroundStyle(BS.primary)
+						.lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 2)
 					Text(verbatim: subtitle)
-						.font(.system(size: 14))
+						.font(.subheadline)
 						.foregroundStyle(BSStore.secondary)
-						.lineLimit(1)
+						.lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 2)
 				}
 
-				Spacer(minLength: 8)
+					if !dynamicTypeSize.isAccessibilitySize { Spacer(minLength: 8) }
 
-				if showsPill {
+					if showsPill {
 					BSGetPill(sourceURL: sourceURL, repository: repository, app: app)
 				}
 
@@ -443,7 +395,7 @@ struct BSStoreHeroHeader: View {
 				.font(BSStore.eyebrowFont)
 				.foregroundStyle(BSStore.secondary)
 			Text(title)
-				.font(.system(size: 34, weight: .bold, design: .rounded))
+				.font(.system(.largeTitle, design: .rounded, weight: .bold))
 		}
 		.frame(maxWidth: .infinity, alignment: .leading)
 	}
@@ -457,7 +409,7 @@ struct BSStoreSectionHeader: View {
 	var body: some View {
 		HStack(alignment: .firstTextBaseline) {
 			Text(title)
-				.font(.system(size: 22, weight: .bold, design: .rounded))
+				.font(.system(.title2, design: .rounded, weight: .bold))
 			Spacer(minLength: 12)
 			if let trailing {
 				Text(trailing)
@@ -485,12 +437,15 @@ struct BSStoreChip: View {
 				Text(title)
 					.font(.system(size: 15, weight: .semibold))
 			}
-			.foregroundStyle(selected ? BSStore.blue : Color.primary)
-			.padding(.horizontal, 14)
-			.frame(height: 36)
-			.background(selected ? BSStore.blue.opacity(0.16) : BSStore.cardElevated, in: Capsule())
+				.foregroundStyle(selected ? BS.onAccent : BS.primary)
+				.padding(.horizontal, 14)
+				.padding(.vertical, 10)
+				.frame(minHeight: 44)
+				.background(selected ? BS.accent : BSStore.cardElevated, in: Capsule())
+				.overlay(Capsule().strokeBorder(BS.controlStroke, lineWidth: 1))
 		}
 		.buttonStyle(.plain)
+		.accessibilityAddTraits(selected ? .isSelected : [])
 	}
 }
 
@@ -689,6 +644,87 @@ final class BSStoreDeviceState: ObservableObject {
 	}
 }
 
+// MARK: - Completed customization identity
+
+/// Signing output choices only: editor labels and an inactive copy suffix do
+/// not change the package. Icon bytes are fingerprinted, never stored twice.
+struct BSStoreCustomizationSignature: Codable, Equatable, Sendable {
+	let name: String
+	let identifier: String
+	let iconFingerprint: String?
+
+	init?(name: String?, identifier: String?, iconData: Data?) {
+		guard let name, let identifier, (iconData?.count ?? 0) <= 10 * 1024 * 1024 else { return nil }
+		let normalizedName = name.trimmingCharacters(in: .whitespacesAndNewlines)
+		let normalizedID = identifier.trimmingCharacters(in: .whitespacesAndNewlines)
+		guard !normalizedName.isEmpty, normalizedName.utf8.count <= 4096,
+			!normalizedID.isEmpty, normalizedID.utf8.count <= 255 else { return nil }
+		self.name = normalizedName
+		self.identifier = normalizedID
+		iconFingerprint = iconData.map { SHA256.hash(data: $0).map { String(format: "%02x", $0) }.joined() }
+	}
+}
+
+/// Preferences-backed completed-signing receipts, never installation receipts.
+/// Bounded independently of Library size; reaching capacity conservatively
+/// refuses another receipt rather than deleting unrelated or older evidence.
+@MainActor
+final class BSStoreCustomizationReceipts: ObservableObject {
+	static let shared = BSStoreCustomizationReceipts()
+	static let storageKey = "BatSign.storeCustomizationReceipts.v1"
+	private static let maximumBytes = 1024 * 1024
+	private static let maximumReceipts = 512
+	private struct Envelope: Codable {
+		let version: Int
+		var receipts: [String: BSStoreCustomizationSignature]
+	}
+	private let defaults: UserDefaults
+	private var receipts: [String: BSStoreCustomizationSignature] = [:]
+	@Published private(set) var revision: UInt = 0
+
+	init(defaults: UserDefaults = .standard) {
+		self.defaults = defaults
+		if let data = defaults.data(forKey: Self.storageKey), data.count <= Self.maximumBytes,
+			let envelope = try? JSONDecoder().decode(Envelope.self, from: data),
+			envelope.version == 1, envelope.receipts.count <= Self.maximumReceipts {
+			receipts = envelope.receipts
+		}
+	}
+
+	func signature(for signedUUID: String?) -> BSStoreCustomizationSignature? {
+		guard let signedUUID else { return nil }
+		return receipts[signedUUID]
+	}
+
+	@discardableResult
+	func record(signedUUID: String, signedName: String?, signedIdentifier: String?,
+		requestedName: String?, requestedIdentifier: String?, iconData: Data?) -> Bool {
+		guard !signedUUID.isEmpty, signedUUID.utf8.count <= 128,
+			let signature = BSStoreCustomizationSignature(name: requestedName, identifier: requestedIdentifier, iconData: iconData),
+			signedName == signature.name, signedIdentifier == signature.identifier else { return false }
+		if let existing = receipts[signedUUID] { return existing == signature }
+		guard receipts.count < Self.maximumReceipts else { return false }
+		var updated = receipts
+		updated[signedUUID] = signature
+		guard let data = try? JSONEncoder().encode(Envelope(version: 1, receipts: updated)),
+			data.count <= Self.maximumBytes else { return false }
+		// UserDefaults follows the app's preference persistence pattern. This is
+		// not a synchronous filesystem durability or installation-success claim.
+		defaults.set(data, forKey: Self.storageKey)
+		receipts = updated
+		revision &+= 1
+		return true
+	}
+}
+
+enum BSStoreCustomizationPolicy {
+	static func isOriginal(_ customization: BSInstallCustomization) -> Bool {
+		customization.appName.trimmingCharacters(in: .whitespacesAndNewlines) == customization.originalName
+			&& customization.effectiveBundleIdentifier == customization.originalBundleIdentifier
+			&& customization.iconData == nil
+	}
+}
+
 // MARK: - The pill
 
 /// What the pill is doing for one app, derived only from state the app can
@@ -766,6 +802,7 @@ struct BSGetPill: View {
 
 	@ObservedObject private var downloadManager = DownloadManager.shared
 	@ObservedObject private var autoSignManager = AutoSignManager.shared
+	@ObservedObject private var customizationReceipts = BSStoreCustomizationReceipts.shared
 
 	@FetchRequest private var signedApps: FetchedResults<Signed>
 
@@ -786,6 +823,9 @@ struct BSGetPill: View {
 	@State private var showingCustomizationError = false
 	private let sharedCustomization: Binding<BSInstallCustomization>?
 	@State private var localCustomization: BSInstallCustomization
+	/// Fingerprint once per draft edit, off the main actor; never scan signed files.
+	@State private var signatureDraft: BSInstallCustomization?
+	@State private var cachedSignature: BSStoreCustomizationSignature?
 
 	/// Detail-page copies share their owner's draft; catalogue rows keep local state.
 	private var customization: BSInstallCustomization {
@@ -844,8 +884,40 @@ struct BSGetPill: View {
 		return downloadManager.downloads.first { $0.url == downloadURL }
 	}
 
+	private var offeringSigned: [Signed] {
+		signedApps.filter { BSStoreOffering.matches($0, provenance: _provenance()) }
+	}
+
+	private var customizationSignature: BSStoreCustomizationSignature? {
+		// Default/no-icon identity is cheap and available immediately. A changed
+		// icon waits for its own task result, never reusing another draft's hash.
+		if customization.iconData == nil {
+			return BSStoreCustomizationSignature(name: customization.appName,
+				identifier: customization.effectiveBundleIdentifier, iconData: nil)
+		}
+		return signatureDraft == customization ? cachedSignature : nil
+	}
+
 	private var newestSigned: Signed? {
-		signedApps.first { BSStoreOffering.matches($0, provenance: _provenance()) }
+		offeringSigned.first { signed in
+			if let receipt = customizationReceipts.signature(for: signed.uuid) {
+				return receipt == customizationSignature && signed.name == receipt.name
+					&& signed.identifier == receipt.identifier
+			}
+			// Older custom output has no frozen request receipt. Only unchanged
+			// original identity/icon gets the conservative legacy fallback.
+			return BSStoreCustomizationPolicy.isOriginal(customization)
+				&& signed.name == customization.originalName
+				&& signed.identifier == customization.originalBundleIdentifier
+				&& signed.icon != "BSIcon60x60"
+		}
+	}
+
+	private var needsCustomizedDownload: Bool {
+		guard newestSigned == nil else { return false }
+		// Registry evidence can retain the old default OPEN, but cannot establish
+		// that a name/icon/copy edit was ever signed or installed.
+		return !offeringSigned.isEmpty || !BSStoreCustomizationPolicy.isOriginal(customization)
 	}
 
 	private var jobInFlight: Bool {
@@ -855,7 +927,9 @@ struct BSGetPill: View {
 	}
 
 	/// The real answer, from the system, not from our own bookkeeping.
-	private var isInstalled: Bool { deviceState.installedIdentifier != nil }
+	private var isInstalled: Bool {
+		deviceState.installedIdentifier == customization.effectiveBundleIdentifier
+	}
 
 	// MARK: Transfer
 
@@ -890,6 +964,9 @@ struct BSGetPill: View {
 		}
 		if let installFraction = deviceState.fraction, installFraction > 0, installFraction < 0.999 {
 			return .installing(installFraction)
+		}
+		if needsCustomizedDownload {
+			return app.currentDownloadUrl == nil ? .unavailable : .get
 		}
 		// OPEN names an explicit action, not registry truth. No launch is attempted
 		// until the tap; only a refusal opens the matched package's install preview.
@@ -930,7 +1007,7 @@ struct BSGetPill: View {
 
 	/// The store's own control: 30 pt tall in a list, a step smaller in a bar,
 	/// as wide as its word needs and no wider.
-	private var _height: CGFloat { compact ? 28 : 30 }
+		private var _height: CGFloat { 44 }
 	private var _ringSide: CGFloat { compact ? 22 : 24 }
 	private var _ringBoxWidth: CGFloat { compact ? 32 : 36 }
 	/// The store's own side padding on its button. Wide enough that "GET"
@@ -940,6 +1017,7 @@ struct BSGetPill: View {
 	var body: some View {
 		Group {
 			if inBar {
+				HStack(spacing: 10) {
 				if let title = _toolbarTitle {
 					// Give the navigation bar a native text-title Button. A custom
 					// Button label is treated as an overflow action on iOS 26 and
@@ -952,7 +1030,7 @@ struct BSGetPill: View {
 						.frame(height: 30)
 						.background {
 							if appPageStyle && (state == .get || state == .signing) {
-								Capsule().fill(BSStore.blue)
+								Capsule().fill(BS.accent)
 							} else if !_leavesSurfaceToTheSystem {
 								Color.clear.bsGlassCapsule(interactive: true)
 							}
@@ -971,6 +1049,8 @@ struct BSGetPill: View {
 					.disabled(state == .unavailable || state == .signing)
 					.accessibilityLabel(_accessibilityLabel)
 				}
+				if appPageStyle { _installOptionsButton }
+				}
 			} else {
 					if appPageStyle && !compact {
 						HStack(spacing: 10) {
@@ -980,22 +1060,7 @@ struct BSGetPill: View {
 							.buttonStyle(.plain)
 							.disabled(state == .unavailable || state == .signing)
 
-							if state == .get {
-								Button {
-									BSHaptics.tap()
-									activeSheet = .options
-								} label: {
-									Image(systemName: "slider.horizontal.3")
-										.font(.system(size: 14, weight: .semibold))
-										.foregroundStyle(.primary)
-										.frame(width: 30, height: 30)
-										.bsGlassCapsule(interactive: true)
-								}
-								.buttonStyle(.plain)
-								.accessibilityLabel("Install options")
-								.accessibilityHint("Choose the app name, icon, or bundle ID before downloading.")
-								.accessibilityIdentifier("install-options-button")
-							}
+							_installOptionsButton
 						}
 					} else {
 
@@ -1044,10 +1109,32 @@ struct BSGetPill: View {
 		// The transfer's own publishers, not the manager's queue.
 		.onReceive(_fileProgressValues) { _fileProgress = $0 }
 		.onReceive(_unpackageValues) { _unpackageProgress = $0 }
+		.task(id: customization) { await _refreshCustomizationSignature() }
 		.task(id: _pollKey) { await _watchInstall() }
 		.onReceive(NotificationCenter.default.publisher(for: UIApplication.didBecomeActiveNotification)) { _ in
 			deviceState.refreshToken += 1
 		}
+	}
+
+	private var _installOptionsButton: some View {
+		Button {
+			BSHaptics.tap()
+			activeSheet = .options
+		} label: {
+			Image(systemName: "slider.horizontal.3")
+				.font(.system(size: 14, weight: .semibold))
+				.foregroundStyle(.primary)
+				.frame(width: 44, height: 44)
+				.background {
+					if !_leavesSurfaceToTheSystem {
+						Color.clear.bsGlassCapsule(interactive: true)
+					}
+				}
+		}
+		.buttonStyle(.plain)
+		.accessibilityLabel("Install options")
+		.accessibilityHint("Choose the app name, icon, bundle ID, or install a copy. Changes apply to the next download.")
+		.accessibilityIdentifier("install-options-button")
 	}
 
 	private var _installOptionsSheet: some View {
@@ -1085,7 +1172,7 @@ struct BSGetPill: View {
 		_content
 			.background {
 				if appPageStyle && (state == .get || state == .signing) {
-					Capsule().fill(BSStore.blue)
+					Capsule().fill(BS.accent)
 				} else if !isRing, !_leavesSurfaceToTheSystem {
 					Color.clear.bsGlassCapsule(interactive: true)
 				}
@@ -1145,12 +1232,12 @@ struct BSGetPill: View {
 	}
 
 	private func _label(_ text: String) -> some View {
-		Text(text)
-			.font(.system(size: 15, weight: .semibold))
+			Text(text)
+				.font(.subheadline.weight(.semibold))
 			.tracking(0.4)
 				.foregroundStyle(appPageStyle && (state == .get || state == .signing) ? Color.white : BSStore.blue)
 			.padding(.horizontal, _labelInset)
-			.frame(height: _height)
+			.frame(minHeight: _height)
 	}
 
 	/// Nil-safe relays of the download's own progress publishers, so the ring
@@ -1214,6 +1301,19 @@ struct BSGetPill: View {
 		case .signing, .unavailable:
 			break
 		}
+	}
+
+	// MARK: Draft signature
+
+	private func _refreshCustomizationSignature() async {
+		let draft = customization
+		let signature = await Task.detached(priority: .utility) {
+			BSStoreCustomizationSignature(name: draft.appName,
+				identifier: draft.effectiveBundleIdentifier, iconData: draft.iconData)
+		}.value
+		guard !Task.isCancelled, customization == draft else { return }
+		cachedSignature = signature
+		signatureDraft = draft
 	}
 
 	// MARK: Install probe

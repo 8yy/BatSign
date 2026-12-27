@@ -469,7 +469,7 @@ struct BSAppList: View {
 		HStack(spacing: 4) {
 			Image(systemName: picked ? "checkmark.circle.fill" : "circle")
 				.font(.system(size: 22, weight: .regular))
-				.foregroundStyle(picked ? BS.accent : Color.secondary.opacity(0.45))
+				.foregroundStyle(picked ? BS.accentText : BS.controlStroke)
 				.padding(.leading, 12)
 				.padding(.trailing, 4)
 				.accessibilityHidden(true)

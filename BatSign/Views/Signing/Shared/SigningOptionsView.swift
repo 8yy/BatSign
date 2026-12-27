@@ -562,7 +562,7 @@ private extension SigningOptionsContent {
 							.font(.footnote.weight(.semibold))
 							.textCase(.uppercase)
 							.kerning(0.6)
-							.foregroundStyle(BS.accent)
+							.foregroundStyle(BS.accentText)
 					}
 					.accessibilityLabel(Text(.localized("Reset")))
 					.accessibilityHint(Text(.localized("Returns this group to the baseline values.")))
@@ -1027,12 +1027,12 @@ private extension SigningOptionsContent {
 				HStack(spacing: 0) {
 					Image(systemName: icon)
 						.font(.system(size: 15, weight: .semibold))
-						.foregroundStyle(selected ? BS.accent : .secondary)
+						.foregroundStyle(selected ? BS.accentText : .secondary)
 					Spacer(minLength: 0)
 					if selected {
 						Image(systemName: "checkmark.circle.fill")
 							.font(.system(size: 15, weight: .semibold))
-							.foregroundStyle(BS.accent)
+							.foregroundStyle(BS.accentText)
 					}
 				}
 				Text(title)
@@ -1053,12 +1053,12 @@ private extension SigningOptionsContent {
 			.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
 			.background(
 				RoundedRectangle(cornerRadius: BS.radiusSmall, style: .continuous)
-					.fill(selected ? BS.accent.opacity(0.12) : BS.chipFill)
+					.fill(BS.chipFill)
 			)
 			.overlay(
 				RoundedRectangle(cornerRadius: BS.radiusSmall, style: .continuous)
 					.strokeBorder(
-						selected ? BS.accent.opacity(0.45) : BS.strokeSoft.opacity(0.5),
+						selected ? BS.accentText : BS.strokeSoft.opacity(0.5),
 						lineWidth: 0.5
 					)
 			)
@@ -1130,7 +1130,7 @@ private extension SigningOptionsContent {
 @ViewBuilder
 fileprivate func _bsRow(
 	icon: String,
-	tint: Color = BS.accent,
+	tint: Color = BS.accentText,
 	title: String,
 	subtitle: String? = nil,
 	changed: Bool = false,
@@ -1171,7 +1171,7 @@ fileprivate func _bsToggleRow(
 	_ title: String,
 	subtitle: String,
 	systemImage: String,
-	tint: Color = BS.accent,
+	tint: Color = BS.accentText,
 	isOn: Binding<Bool>,
 	changed: Bool = false
 ) -> some View {
@@ -1233,13 +1233,13 @@ fileprivate func _bsPickerRow<SelectionValue: Hashable, T: Hashable & LocalizedD
 	}
 }
 
-fileprivate func _bsIconWell(_ systemName: String, tint: Color = BS.accent) -> some View {
+fileprivate func _bsIconWell(_ systemName: String, tint: Color = BS.accentText) -> some View {
 	Image(systemName: systemName)
 		.font(.system(size: 17, weight: .semibold))
 		.foregroundStyle(tint)
 		.frame(width: 42, height: 42)
 		.background(
-			tint.opacity(0.12),
+			BS.chipFill,
 			in: RoundedRectangle(cornerRadius: BS.radiusSmall, style: .continuous)
 		)
 		.accessibilityHidden(true)
@@ -1325,7 +1325,7 @@ struct SigningOptionsPPQEditor: View {
 							Text(.localized("Copy current string"))
 								.font(.subheadline.weight(.medium))
 						}
-						.foregroundStyle(BS.accent)
+						.foregroundStyle(BS.accentText)
 					}
 					.buttonStyle(.plain)
 					.accessibilityHint(.localized("Copies the current PPQ check string."))
@@ -1482,7 +1482,7 @@ struct SigningStringListEditor: View {
 				Text(.localized("Add"))
 					.font(.subheadline.weight(.semibold))
 			}
-			.foregroundStyle(BS.accent)
+			.foregroundStyle(BS.accentText)
 			.disabled(!_canAdd)
 		}
 		.padding(.horizontal, 16)
@@ -1589,10 +1589,10 @@ struct SigningInjectionFilesEditor: View {
 			HStack(spacing: 12) {
 				Image(systemName: _symbol(for: file))
 					.font(.system(size: 17, weight: .semibold))
-					.foregroundStyle(BS.accent)
+					.foregroundStyle(BS.accentText)
 					.frame(width: 42, height: 42)
 					.background(
-						BS.accent.opacity(0.12),
+						BS.chipFill,
 						in: RoundedRectangle(cornerRadius: BS.radiusSmall, style: .continuous)
 					)
 					.accessibilityHidden(true)
@@ -1608,7 +1608,7 @@ struct SigningInjectionFilesEditor: View {
 				if isCustom {
 					Text(.localized("Custom"))
 						.font(.caption.weight(.semibold))
-						.foregroundStyle(BS.accent)
+						.foregroundStyle(BS.accentText)
 				}
 
 				_bsChevron()

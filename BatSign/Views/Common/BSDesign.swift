@@ -1,95 +1,14 @@
 //
-//  BSDesign.swift
-//  BatSign
+//  BSDesign.swift — shared visual tokens and controls.
 //
-//  ══════════════════════════════════════════════════════════════════════════
-//  THE BAT DESIGN TOKEN SHEET — the authoritative reference.
-//  Every screen is built from what is written here. Read this before you
-//  touch a view file: it is the whole rule set, and it is short on purpose.
-//  ══════════════════════════════════════════════════════════════════════════
-//
-//  COLOUR — `BS.*`, in this file. Never write a raw `Color`, never write the
-//  system accent colour, never write a hex literal or a system green. If a
-//  colour is missing, it is added here — not invented at the call site.
-//
-//    accent      0x0088FF light / 0x0091FF dark, overridden wholesale by the
-//                user's tint (`BatSign.userTintColor`); accentDeep is derived
-//                from whatever that resolves to. onAccent = white.
-//    tabTint     .primary — the bar marks selection with weight, not colour.
-//    success     0x34C759 / 0x30D158     warning   0xFF8D28 / 0xFF9230
-//    danger      0xFF383C / 0xFF4245     info      = accent
-//    stroke / strokeSoft   separator colour, drawn as a 0.5 pt hairline
-//    cardFill secondarySystemBackground (the grouped cell) · cardFillFaded
-//    chipFill tertiarySystemBackground — chips, wells, inputs
-//    screen systemBackground — every screen's ground, edge to edge
-//    controlHeight 44 — the height of every list row
-//
-//    `WSSemantic.success / .warning / .error / .info` is an ALIAS over the
-//    four above (it used to leak .green / .orange / .red / .blue). Existing
-//    screens may keep calling it; new code says `BS.…` directly.
-//
-//  RADII — glass 34 · card 20 · control 16 · small 12 · pill 100
-//    (`BS.radiusGlass / .radiusCard / .radiusControl / .radiusSmall /
-//    .radiusPill`, backed by BSSurface). Icon tiles: 0.225 × size — 60 → 13.5
-//    — via `BS.iconRadius(_:)`; photographic app images go through
-//    `Image.appIconStyle`, which owns its own OS-aware multiplier.
-//    Established legacy exceptions, used ONLY where that file already uses
-//    them: 10 / 10.5 / 13.5 / 14 / 18 / 22 / 24. No new ad-hoc radius.
-//
-//  SPACING — `WSSpacing`: xs 4 · sm 8 · md 12 · lg 16 · xl 20 · xxl 28 ·
-//    sectionGap 30 · cardPadding 14 · screenPadding 16.
-//
-//  TYPE — `WSType`: heroTitle 34 bold · sectionTitle title2 bold ·
-//    cardTitle headline · cardSubtitle caption · body subheadline ·
-//    micro caption2 · eyebrow footnote bold.
-//
-//  EYEBROW / SECTION HEADER CANON — one element, one answer, two names:
-//    UPPER-CASE `Font.footnote.weight(.semibold)` at `.kerning(0.6)` in the
-//    secondary label (trailing text goes tertiary). `BSSectionHeader` and
-//    `WSSectionHeader` both draw exactly this now; sheet eyebrows ("IMPORT",
-//    "DOWNLOAD") use the same recipe — `.tracking(0.6)` where a call site
-//    already has it measures the same. Do not invent a third tracking value.
-//    The display eyebrow over a hero title (`WSType.eyebrow`, drawn by
-//    `WSHeroHeader`) is this same shape at `.bold` — that is the type-scale
-//    token, not a second header answer.
-//
-//  HAIRLINE — `RoundedRectangle(cornerRadius: …, style: .continuous)`
-//    `.strokeBorder(BS.strokeSoft.opacity(0.5), lineWidth: 0.5)`. That is the
-//    only separator this app draws. `Divider()` is not used — it cannot be
-//    inset to a card's own corner and it draws at 1 pt on its own.
-//
-//  SHEETS — BatSign-owned sheets use `.bsLiquidGlassSheet()` for a shared,
-//    theme-aware material, rounded presentation and visible drag indicator.
-//    Keep file pickers and system share sheets native. Choose detents for the
-//    content: a certificate form needs the large stop; a compact chooser may not.
-//
-//  BUTTONS — `BSPrimaryButtonStyle` (accent gradient, full width) is the call
-//    to action; `BSGlassButtonStyle` (BSSurface) is cancel/secondary;
-//    `WSActionButton` is GET-style chrome; `BSCornerButton` + `BSGlyph` are
-//    the top-corner controls. Chips are `BSChip` / `BSChipPicker`.
-//
-//  HAPTICS — `BSHaptics.tap()` on every discrete selection, `.success()` when
-//    something completes, `.error()` when it fails. The controls above fire
-//    it themselves; do not fire a second one at the call site. Never
-//    instantiate a UIImpactFeedbackGenerator in a screen.
-//
-//  SEARCH — `BSSearchField(placeholder:text:)` is the canonical field; the
-//    surface it wears is available on any content as `.bsSearchField()`.
-//
-//  PROGRESS — determinate: `BSProgressRing(fraction:size:lineWidth:)`;
-//    indeterminate: `BSSpinner(size:lineWidth:tint:)`. No bare `ProgressView()`
-//    and never Color.black / Color.white in a progress drawing.
-//
-//  ─────────────────────────────────────────────────────────────────────────
-//  This file is design only: colours, the ground, the card and glass shapes,
-//  the shared headings and the shared controls. Nothing here signs, installs,
-//  downloads or stores anything, so the engine underneath is untouched by it.
-//
-//  The palette is deliberately *semantic* rather than a fixed set of hexes.
-//  The App Store is a black ground with #1C1E1E cards in dark mode and the
-//  same layout in light greys in light mode, and the system's own colours are
-//  the only way to get both right without maintaining two palettes. The story
-//  card and pill get their exact values in BSStore.
+//  Opaque neutral surfaces: screen -> card -> input/elevated card.
+//  primary/secondary/tertiary are readable text; accentText is a neutral-surface
+//  link color, while accent/accentDeep are fills for white onAccent labels.
+//  Status text and status Fill roles are separate. Raw user tint storage is
+//  unchanged; dynamic UIKit providers derive accessible display shades.
+//  controlStroke identifies controls; strokeSoft is a decorative separator.
+//  Glass accessibility and the five app presets are centralized in BSSurface.
+//  Design only: no signing, installing, downloading or model-data changes.
 //
 
 import SwiftUI
@@ -115,63 +34,38 @@ extension Color {
 // MARK: - Tokens
 
 enum BS {
-	/// The accent ramp, iOS 27 values: #0088ff light, #0091ff dark — unless the
-	/// user chose a tint of their own, which then is the accent everywhere the
-	/// accent is used. One colour, so the storefront's blue and the app's own
-	/// blue can never drift apart.
-	static var accent: Color {
-		if let hex = UserDefaults.standard.string(forKey: "BatSign.userTintColor"),
-		   let user = Color(bsHexString: hex) {
-			return user
-		}
-		return Color(bsLight: 0x0088FF, bsDark: 0x0091FF)
-	}
-
-	/// The deeper end of the accent ramp. Derived from the accent itself, so a
-	/// user-chosen tint gets a ramp that belongs to it rather than to the
-	/// default blue.
-	static var accentDeep: Color {
-		let base = UIColor(accent)
-		var hue: CGFloat = 0, saturation: CGFloat = 0, brightness: CGFloat = 0, alpha: CGFloat = 0
-		base.getHue(&hue, saturation: &saturation, brightness: &brightness, alpha: &alpha)
-		return Color(
-			hue: Double(hue),
-			saturation: Double(min(saturation + 0.08, 1)),
-			brightness: Double(brightness * 0.78)
-		)
-	}
-
+	/// Fill role: white labels retain at least 4.5:1; raw stored hex stays intact.
+	static var accent: Color { BSAppearancePalette.accentFill() }
+	static var accentDeep: Color { BSAppearancePalette.accentDeep() }
+	/// Text/link role, resolved separately from the white-label fill.
+	static var accentText: Color { BSAppearancePalette.accentText() }
+	static let defaultTintHex = BSAppearancePalette.defaultTintHex
+	static func accentUIColor(for hex: String?) -> UIColor { BSAppearancePalette.accentUIColor(for: hex) }
+	static func accentTextUIColor(for hex: String?) -> UIColor { BSAppearancePalette.accentTextUIColor(for: hex) }
 	static let onAccent = Color.white
 
-	/// Foreground for BatSign's own mark on a neutral surface. Keeping this
-	/// semantic makes the bat silhouette read clearly in both appearances.
-	static let onSurface = Color.primary
+	static let primary = BSAppearancePalette.color(light: 0x171B24, dark: 0xF5F7FC, highLight: 0x000000, highDark: 0xFFFFFF)
+	static let secondary = BSAppearancePalette.color(light: 0x424A59, dark: 0xC0C8D6, highLight: 0x252B35, highDark: 0xE2E7F0)
+	static let tertiary = BSAppearancePalette.color(light: 0x565F70, dark: 0xABB6C8, highLight: 0x303846, highDark: 0xD2DBE9)
+	static let onSurface = primary
+	static let tabTint = primary
 
-	/// What the bar's *selected* item is drawn in — the label and the glyph on
-	/// it. Not an accent: the bar indicates where you are by weight and by the
-	/// system's own selection capsule, so a colour there was the only blue on an
-	/// otherwise neutral screen.
-	static let tabTint = Color.primary
+	/// Status text is readable on neutral surfaces; use the Fill roles under white labels.
+	static let success = BSAppearancePalette.color(light: 0x176336, dark: 0x72DEA0, highLight: 0x0B4D26, highDark: 0xA2F3C2)
+	static let warning = BSAppearancePalette.color(light: 0x785000, dark: 0xFFD080, highLight: 0x593A00, highDark: 0xFFE2AD)
+	static let danger = BSAppearancePalette.color(light: 0xB42332, dark: 0xFF9BA6, highLight: 0x8C1322, highDark: 0xFFC3CA)
+	static let successFill = BSAppearancePalette.color(light: 0x176336, dark: 0x176336, highLight: 0x0B4D26, highDark: 0x0B4D26)
+	static let warningFill = BSAppearancePalette.color(light: 0x785000, dark: 0x785000, highLight: 0x593A00, highDark: 0x593A00)
+	static let dangerFill = BSAppearancePalette.color(light: 0xB42332, dark: 0xB42332, highLight: 0x8C1322, highDark: 0x8C1322)
 
-	// Semantics — the iOS 27 system accents.
-	static let success = Color(bsLight: 0x34C759, bsDark: 0x30D158)
-	static let warning = Color(bsLight: 0xFF8D28, bsDark: 0xFF9230)
-	static let danger = Color(bsLight: 0xFF383C, bsDark: 0xFF4245)
-
-	// Glass
-	static let stroke = Color(uiColor: .separator)
-	static let strokeSoft = Color(uiColor: .separator)
-
-	/// What a card is filled with. The store's grouped cell: #f2f2f7 light,
-	/// #1c1c1e dark — the measured grouped secondary background.
-	static let cardFill = Color(uiColor: .secondarySystemBackground)
-	static let cardFillFaded = Color(uiColor: .secondarySystemBackground)
-
-	/// Chips, wells and search fields — one level above a card.
-	static let chipFill = Color(uiColor: .tertiarySystemBackground)
-
-	/// What the screens sit on: the system background, edge to edge.
-	static let screen = Color(uiColor: .systemBackground)
+	/// Essential boundaries are opaque; decorative dividers intentionally remain quiet.
+	static let controlStroke = BSAppearancePalette.color(light: 0x798293, dark: 0x8D99AD, highLight: 0x424A59, highDark: 0xD2DBE9)
+	static let stroke = controlStroke
+	static let strokeSoft = BSAppearancePalette.color(light: 0xD8DDE6, dark: 0x3D4553, highLight: 0x798293, highDark: 0x8D99AD)
+	static let cardFill = BSAppearancePalette.color(light: 0xFFFFFF, dark: 0x1C2027)
+	static let cardFillFaded = cardFill
+	static var chipFill: Color { BSAppearancePalette.elevatedCard() }
+	static let screen = BSAppearancePalette.color(light: 0xF2F3F7, dark: 0x0B0D11)
 
 	// Radii — the kit's scale, through the surface system.
 	static let radiusCard: CGFloat = BSSurface.radiusCard
@@ -206,9 +100,9 @@ enum BS {
 		/// taller, denser screen.
 		let paddingHorizontal: CGFloat = 12
 		let paddingVertical: CGFloat = 10
-		let hairline: CGFloat = 0.5
-		let fill = BS.cardFill
-		let stroke = BS.strokeSoft
+			let hairline: CGFloat = 1
+			let fill = BS.cardFill
+			let stroke = BS.controlStroke
 		let iconTint = BSStore.secondary
 		let placeholderTint = BSStore.tertiary
 	}
@@ -228,8 +122,32 @@ extension EnvironmentValues {
 
 private struct BSGlassSheetModifier: ViewModifier {
 	@Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+	@Environment(\.colorSchemeContrast) private var contrast
 	@Environment(\.dismiss) private var dismiss
+	@AppStorage(BSSurface.levelKey) private var storedLevel = BSGlassLevel.standard.rawValue
 	var onOutsideTap: (() -> Void)?
+
+	private var level: BSGlassLevel { BSGlassLevel(rawValue: storedLevel) ?? .standard }
+	private var opaque: Bool { reduceTransparency || contrast == .increased || level == .fullyTinted }
+
+	@ViewBuilder
+	private var sheetSurface: some View {
+		Group {
+			if opaque {
+				BS.cardFill
+			} else {
+				Rectangle().fill(BSSurface.material(at: level))
+					.overlay(BSSurface.glassFill(at: level))
+			}
+		}
+		.overlay {
+			if contrast == .increased {
+				RoundedRectangle(cornerRadius: 28, style: .continuous)
+					.strokeBorder(BS.controlStroke, lineWidth: 1.5)
+					.allowsHitTesting(false)
+			}
+		}
+	}
 
 	private func outsideTapContent(_ content: Content) -> some View {
 		content.background {
@@ -246,11 +164,13 @@ private struct BSGlassSheetModifier: ViewModifier {
 				.environment(\.bsIsSheet, true)
 				.scrollContentBackground(.hidden)
 				.toolbarBackground(.hidden, for: .navigationBar)
-				.presentationBackground(reduceTransparency ? AnyShapeStyle(BSStore.ground) : AnyShapeStyle(.regularMaterial))
+				.presentationBackground { sheetSurface }
 				.presentationCornerRadius(28)
 				.presentationDragIndicator(.visible)
 		} else {
-			outsideTapContent(content).environment(\.bsIsSheet, true)
+			outsideTapContent(content)
+				.environment(\.bsIsSheet, true)
+				.background { sheetSurface.ignoresSafeArea() }
 		}
 	}
 }
@@ -466,11 +386,8 @@ extension View {
 
 	/// A floating pane on the system's own glass.
 	///
-	/// On iOS 26 and later this is one call and one layer: the system's glass is
-	/// a single material with its own edge treatment, and adding a stroke over it
-	/// would draw a second outline just inside the first. Below 26 the iOS 27
-	/// recipe is built by hand from the measured material, fill, rim and lit
-	/// edge — see BSSurface.
+	/// Centralizes the app preset, opaque accessibility fallback and essential
+	/// interactive boundary in BSSurface.
 	@ViewBuilder
 	func bsGlass(cornerRadius: CGFloat = BS.radiusCard, interactive: Bool = false) -> some View {
 		bsGlassPanel(cornerRadius: cornerRadius, interactive: interactive)
@@ -480,14 +397,7 @@ extension View {
 	/// the storefront uses.
 	@ViewBuilder
 	func bsGlassCircle(interactive: Bool = false) -> some View {
-		if #available(iOS 26.0, *) {
-			self.glassEffect(interactive ? .regular.interactive() : .regular, in: .circle)
-		} else {
-			self
-				.background(BSSurface.glassMaterial, in: Circle())
-				.background(Circle().fill(BSSurface.glassFill))
-				.overlay(Circle().strokeBorder(BSSurface.rim, lineWidth: 0.6))
-		}
+		modifier(BSAccessibleGlassModifier(shape: Circle(), interactive: interactive))
 	}
 
 	/// Glass in a shape of the caller's choosing — a capsule for the storefront's
@@ -511,10 +421,7 @@ extension View {
 			RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
 				.fill(BS.cardFill)
 		)
-		.overlay(
-			RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-				.strokeBorder(BS.strokeSoft.opacity(0.5), lineWidth: 0.5)
-		)
+		.modifier(BSCardBoundaryModifier(cornerRadius: cornerRadius))
 	}
 
 	/// The canonical search field's SURFACE, on any content: 12/10 padding on
@@ -541,7 +448,7 @@ extension View {
 			.overlay(
 				RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
 					.strokeBorder(
-						BS.searchField.stroke.opacity(0.5),
+						BS.searchField.stroke,
 						lineWidth: BS.searchField.hairline
 					)
 			)
@@ -656,14 +563,14 @@ struct BSSectionHeader: View {
 			Text(title)
 				.font(.footnote.weight(.semibold))
 				.textCase(.uppercase)
-				.foregroundStyle(.secondary)
+				.foregroundStyle(BS.secondary)
 				.kerning(0.6)
 			Spacer()
 			if let trailing {
 				Text(trailing)
 					.font(.footnote.weight(.semibold))
 					.textCase(.uppercase)
-					.foregroundStyle(.tertiary)
+					.foregroundStyle(BS.tertiary)
 					.kerning(0.6)
 			}
 		}
@@ -724,10 +631,8 @@ struct BSSearchField: View {
 				.foregroundStyle(BS.searchField.iconTint)
 				.accessibilityHidden(true)
 
-			TextField(placeholder, text: $text)
-				// The placeholder is tertiary and the text is type: the field
-				// says "empty" without the whole control going dim.
-				.foregroundStyle(text.isEmpty ? BS.searchField.placeholderTint : Color.primary)
+			TextField(placeholder, text: $text, prompt: Text(placeholder).foregroundColor(BS.tertiary))
+				.foregroundStyle(BS.primary)
 
 			if showsClearButton, !text.isEmpty {
 				Button {
@@ -795,6 +700,13 @@ struct BSChip: View {
 			RoundedRectangle(cornerRadius: BS.radiusSmall, style: .continuous)
 				.fill(selected ? BS.accent : BS.chipFill)
 		)
+		.overlay {
+			if action != nil {
+				RoundedRectangle(cornerRadius: BS.radiusSmall, style: .continuous)
+					.strokeBorder(BS.controlStroke, lineWidth: 1)
+					.allowsHitTesting(false)
+			}
+		}
 		.contentShape(
 			RoundedRectangle(cornerRadius: BS.radiusSmall, style: .continuous)
 		)
@@ -890,7 +802,7 @@ struct BSAlertRow: View {
 			case .error: return BS.danger
 			case .warning: return BS.warning
 			case .success: return BS.success
-			case .info: return BS.accent
+			case .info: return BS.accentText
 			}
 		}
 
@@ -939,7 +851,7 @@ struct BSAlertRow: View {
 				}
 				Text(message)
 					.font(.subheadline)
-					.foregroundStyle(.secondary)
+					.foregroundStyle(BS.secondary)
 					.fixedSize(horizontal: false, vertical: true)
 					.frame(maxWidth: .infinity, alignment: .leading)
 			}
@@ -962,7 +874,7 @@ struct BSAlertRow: View {
 		.frame(maxWidth: .infinity, alignment: .leading)
 		.background(
 			RoundedRectangle(cornerRadius: BS.radiusSmall, style: .continuous)
-				.fill(tone.tint.opacity(0.12))
+				.fill(BS.cardFill)
 		)
 		.overlay(
 			RoundedRectangle(cornerRadius: BS.radiusSmall, style: .continuous)
@@ -981,7 +893,7 @@ struct BSAlertRow: View {
 struct BSSpinner: View {
 	var size: CGFloat = 18
 	var lineWidth: CGFloat = 2.4
-	var tint: Color = BS.accent
+	var tint: Color = BS.accentText
 
 	@Environment(\.accessibilityReduceMotion) private var _reduceMotion
 	@State private var _turning = false
@@ -1004,6 +916,7 @@ struct BSSpinner: View {
 }
 
 struct BSPrimaryButtonStyle: ButtonStyle {
+	@Environment(\.accessibilityReduceMotion) private var reduceMotion
 	func makeBody(configuration: Configuration) -> some View {
 		configuration.label
 			.font(.system(.headline, design: .rounded, weight: .semibold))
@@ -1011,22 +924,15 @@ struct BSPrimaryButtonStyle: ButtonStyle {
 			.padding(.vertical, 15)
 			.frame(maxWidth: .infinity)
 			.background(
-				LinearGradient(colors: [BS.accent, BS.accentDeep],
-							   startPoint: .topLeading, endPoint: .bottomTrailing),
+				configuration.isPressed ? BS.accentDeep : BS.accent,
 				in: RoundedRectangle(cornerRadius: BS.radiusControl, style: .continuous)
 			)
-			.overlay(
-				// The lit rim — the one detail that moves a blue slab into the
-				// same light as the glass around it.
-				LinearGradient(
-					colors: [Color.white.opacity(0.22), .clear],
-					startPoint: .top, endPoint: UnitPoint(x: 0.5, y: 0.42)
-				)
-				.clipShape(RoundedRectangle(cornerRadius: BS.radiusControl, style: .continuous))
-			)
-			.opacity(configuration.isPressed ? 0.82 : 1)
-			.scaleEffect(configuration.isPressed ? 0.97 : 1)
-			.animation(.spring(response: 0.3, dampingFraction: 0.7), value: configuration.isPressed)
+			.overlay {
+				RoundedRectangle(cornerRadius: BS.radiusControl, style: .continuous)
+					.strokeBorder(BS.controlStroke, lineWidth: 1)
+			}
+			.scaleEffect(configuration.isPressed && !reduceMotion ? 0.97 : 1)
+			.animation(reduceMotion ? nil : .spring(response: 0.3, dampingFraction: 0.7), value: configuration.isPressed)
 	}
 }
 

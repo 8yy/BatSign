@@ -68,9 +68,9 @@ private extension InstallationView {
 				HStack(spacing: 12) {
 					Image(systemName: "arrow.down.app")
 						.font(.system(size: 17, weight: .semibold))
-						.foregroundStyle(BS.accent)
+						.foregroundStyle(BS.accentText)
 						.frame(width: 42, height: 42)
-						.background(BS.accent.opacity(0.12), in: RoundedRectangle(cornerRadius: BS.radiusSmall, style: .continuous))
+						.background(BS.chipFill, in: RoundedRectangle(cornerRadius: BS.radiusSmall, style: .continuous))
 						.accessibilityHidden(true)
 
 					Text(.localized("Installation Type"))

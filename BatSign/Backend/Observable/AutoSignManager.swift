@@ -1058,6 +1058,17 @@ final class AutoSignManager: ObservableObject {
 			return
 		}
 
+		if !Task.isCancelled {
+			BSStoreCustomizationReceipts.shared.record(
+				signedUUID: signedAppID,
+				signedName: newest.name,
+				signedIdentifier: newest.identifier,
+				requestedName: options.appName,
+				requestedIdentifier: options.appIdentifier,
+				iconData: job.iconData
+			)
+		}
+
 		// The install half addresses the app by the identity it was signed with,
 		// and signing can change it — a PPQ-protected package, a clone, an
 		// identity from the options. Teaching the card that name now is what lets

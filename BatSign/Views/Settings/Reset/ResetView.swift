@@ -262,7 +262,7 @@ extension ResetView {
 		message: @escaping () -> String = { "" },
 		action: @escaping (@escaping (Error?) -> Void) -> Void
 	) -> some View {
-		let tint: Color = destructive ? BS.danger : BS.accent
+		let tint: Color = destructive ? BS.danger : BS.accentText
 
 		return Button {
 			BSHaptics.tap()
@@ -274,7 +274,7 @@ extension ResetView {
 					.foregroundStyle(tint)
 					.frame(width: 42, height: 42)
 					.background(
-						tint.opacity(0.12),
+						BS.chipFill,
 						in: RoundedRectangle(cornerRadius: BS.radiusSmall, style: .continuous)
 					)
 					.accessibilityHidden(true)

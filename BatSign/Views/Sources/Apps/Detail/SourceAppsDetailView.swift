@@ -77,7 +77,7 @@ struct SourceAppsDetailView: View {
 	@State private var _isScreenshotPreviewPresented = false
 	@State private var _selectedScreenshotIndex = 0
 	@Environment(\.dismiss) private var _dismiss
-	@Environment(\.colorScheme) private var _colorScheme
+	@Environment(\.dynamicTypeSize) private var _dynamicTypeSize
 
 	/// How far the content has scrolled. Drives the small icon and the action
 	/// pill that take over the bar once the header itself has gone.
@@ -166,7 +166,8 @@ struct SourceAppsDetailView: View {
 		// Every tab that hides its own bar to draw a masthead would otherwise
 		// hand its hidden bar down to this page, leaving it with no back button.
 		.toolbar(.visible, for: .navigationBar)
-			.tint(_colorScheme == .dark ? .white : .black)
+		.tint(BS.onSurface)
+		.foregroundStyle(BS.onSurface)
 		.toolbar {
 			ToolbarItem(placement: .principal) {
 				BSAppBarIcon(url: app.iconURL, shows: _showsBarIdentity)
@@ -235,18 +236,20 @@ extension SourceAppsDetailView {
 		if let whatsNew = _whatsNew {
 			_section("What's New") {
 				VStack(alignment: .leading, spacing: 6) {
-					HStack(alignment: .firstTextBaseline) {
-						Text("Version \(whatsNew.version)")
-							.font(.system(size: 15, weight: .semibold))
-						Spacer(minLength: 8)
+						(_dynamicTypeSize.isAccessibilitySize
+							? AnyLayout(VStackLayout(alignment: .leading, spacing: 6))
+							: AnyLayout(HStackLayout(alignment: .firstTextBaseline))) {
+							Text("Version \(whatsNew.version)")
+								.font(.subheadline.weight(.semibold))
+							if !_dynamicTypeSize.isAccessibilitySize { Spacer(minLength: 8) }
 						if let date = whatsNew.date {
 							Text(date.formatted(date: .abbreviated, time: .omitted))
-								.font(.system(size: 13))
+								.font(.footnote)
 								.foregroundStyle(BSStore.secondary)
 						}
 					}
 					Text(whatsNew.notes)
-						.font(.system(size: 15))
+						.font(.subheadline)
 						.foregroundStyle(BSStore.secondary)
 						.fixedSize(horizontal: false, vertical: true)
 
@@ -262,7 +265,7 @@ extension SourceAppsDetailView {
 							.navigationBarTitleDisplayMode(.large)
 						} label: {
 							Text("Version History")
-								.font(.system(size: 15, weight: .semibold))
+								.font(.subheadline.weight(.semibold))
 								.foregroundStyle(BSStore.blue)
 						}
 						.buttonStyle(.plain)
@@ -291,7 +294,7 @@ extension SourceAppsDetailView {
 		if let description = _description {
 			_section("Description") {
 				ExpandableText(text: description, lineLimit: 4)
-					.font(.system(size: 15))
+					.font(.subheadline)
 					.foregroundStyle(BSStore.secondary)
 			}
 		}
@@ -307,10 +310,10 @@ extension SourceAppsDetailView {
 					ForEach(Array(permissions.enumerated()), id: \.offset) { _, item in
 						VStack(alignment: .leading, spacing: 2) {
 							Text(item.title)
-								.font(.system(size: 15, weight: .semibold))
+								.font(.subheadline.weight(.semibold))
 							if let subtitle = item.subtitle, !subtitle.isEmpty {
 								Text(subtitle)
-									.font(.system(size: 13))
+									.font(.footnote)
 									.foregroundStyle(BSStore.secondary)
 							}
 						}
@@ -327,17 +330,21 @@ extension SourceAppsDetailView {
 			VStack(spacing: 0) {
 				let rows = _information
 				ForEach(Array(rows.enumerated()), id: \.offset) { index, row in
-					HStack(alignment: .top) {
-						Text(row.label)
-							.font(.system(size: 15))
-							.foregroundStyle(BSStore.secondary)
-						Spacer(minLength: 16)
-						Text(row.value)
-							.font(.system(size: 15))
-							.foregroundStyle(Color.primary)
-							.multilineTextAlignment(.trailing)
-					}
-					.padding(.vertical, 11)
+						(_dynamicTypeSize.isAccessibilitySize
+							? AnyLayout(VStackLayout(alignment: .leading, spacing: 6))
+							: AnyLayout(HStackLayout(alignment: .top))) {
+							Text(row.label)
+								.font(.subheadline)
+								.foregroundStyle(BSStore.secondary)
+							if !_dynamicTypeSize.isAccessibilitySize { Spacer(minLength: 16) }
+							Text(row.value)
+								.font(.subheadline)
+								.foregroundStyle(BS.onSurface)
+								.multilineTextAlignment(_dynamicTypeSize.isAccessibilitySize ? .leading : .trailing)
+								.fixedSize(horizontal: false, vertical: true)
+						}
+						.accessibilityElement(children: .combine)
+						.padding(.vertical, 11)
 
 					if index < rows.count - 1 {
 						BSHairline()
@@ -369,21 +376,21 @@ extension SourceAppsDetailView {
 	/// The pill sits under the subtitle in the text column, not out beside the
 	/// icon, which is how the store keeps the button on the reading line.
 	private func _header() -> some View {
-		HStack(alignment: .top, spacing: 16) {
+		(_dynamicTypeSize.isAccessibilitySize
+			? AnyLayout(VStackLayout(alignment: .leading, spacing: 16))
+			: AnyLayout(HStackLayout(alignment: .top, spacing: 16))) {
 			WSAppIcon(url: app.iconURL, size: 104, cornerRadius: BS.iconRadius(104))
 
 			VStack(alignment: .leading, spacing: 4) {
 				Text(app.currentName)
-					.font(.system(size: 22, weight: .bold, design: .rounded))
-					.lineLimit(2)
-					.minimumScaleFactor(0.75)
+					.font(.system(.title2, design: .rounded, weight: .bold))
+					.fixedSize(horizontal: false, vertical: true)
+					.accessibilityAddTraits(.isHeader)
 
-				// The store's own one-line subtitle sits directly under the
-				// name, the way it does on every app page.
+				// Let the subtitle wrap naturally as the reader enlarges text.
 				Text(app.subtitle ?? app.developer ?? source.name ?? "App")
-					.font(.system(size: 15))
+					.font(.subheadline)
 					.foregroundStyle(BSStore.secondary)
-					.lineLimit(2)
 					.fixedSize(horizontal: false, vertical: true)
 
 					BSGetPill(sourceURL: sourceURL, repository: source, app: app, appPageStyle: true, customization: $customization)
@@ -403,10 +410,12 @@ extension SourceAppsDetailView {
 	private func _stats() -> some View {
 		VStack(spacing: 0) {
 			BSHairline()
-			HStack(spacing: 0) {
+			(_dynamicTypeSize.isAccessibilitySize
+				? AnyLayout(VStackLayout(spacing: 16))
+				: AnyLayout(HStackLayout(spacing: 0))) {
 				let columns = _statsColumns
 				ForEach(Array(columns.enumerated()), id: \.offset) { index, column in
-					if index > 0 { _statDivider }
+					if index > 0, !_dynamicTypeSize.isAccessibilitySize { _statDivider }
 					_stat(column.eyebrow, column.value, star: column.star)
 				}
 			}
@@ -443,24 +452,25 @@ extension SourceAppsDetailView {
 	private func _stat(_ eyebrow: String, _ value: String, star: Bool = false) -> some View {
 		VStack(spacing: 3) {
 			Text(eyebrow)
-				.font(.system(size: 11, weight: .semibold))
+				.font(.caption2.weight(.semibold))
 				.tracking(0.4)
 				.foregroundStyle(BSStore.secondary)
-				.lineLimit(1)
-				.minimumScaleFactor(0.7)
+				.fixedSize(horizontal: false, vertical: true)
 			HStack(spacing: 4) {
 				Text(value)
-					.font(.system(size: 20, weight: .bold, design: .rounded))
-					.lineLimit(1)
-					.minimumScaleFactor(0.6)
+					.font(.system(.title3, design: .rounded, weight: .bold))
+					.fixedSize(horizontal: false, vertical: true)
 				if star {
 					Image(systemName: "star.fill")
-						.font(.system(size: 14))
+						.font(.subheadline)
+						.accessibilityHidden(true)
 				}
 			}
 			.foregroundStyle(BSStore.secondary)
 		}
 		.frame(maxWidth: .infinity)
+		.multilineTextAlignment(.center)
+		.accessibilityElement(children: .combine)
 		.padding(.horizontal, 4)
 	}
 
@@ -494,12 +504,15 @@ extension SourceAppsDetailView {
 		return ScrollView(.horizontal, showsIndicators: false) {
 			HStack(alignment: .top, spacing: 12) {
 				ForEach(shots.indices, id: \.self) { index in
-					BSAppShotCard(shot: shots[index], width: cardWidth)
-						.contentShape(Rectangle())
-						.onTapGesture {
-							_selectedScreenshotIndex = index
-							_isScreenshotPreviewPresented = true
-						}
+					Button {
+						_selectedScreenshotIndex = index
+						_isScreenshotPreviewPresented = true
+					} label: {
+						BSAppShotCard(shot: shots[index], width: cardWidth)
+							.contentShape(Rectangle())
+					}
+					.buttonStyle(.plain)
+					.accessibilityLabel("Preview screenshot \(index + 1) of \(shots.count)")
 				}
 			}
 			.padding(.horizontal, 16)

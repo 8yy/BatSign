@@ -63,22 +63,23 @@ struct ScreenshotPreviewView: View {
                 HStack {
                     Button(action: { dismiss() }) {
                         Image(systemName: "xmark")
-                            .font(.system(size: 14, weight: .semibold))
+                            .font(.body.weight(.semibold))
                             .foregroundStyle(.white)
-                            .frame(width: 36, height: 36)
-                            .background(.ultraThinMaterial, in: Circle())
+                            .frame(minWidth: 44, minHeight: 44)
+                            .background(.black.opacity(0.8), in: Circle())
                     }
                     .accessibilityLabel("Close preview")
 
                     Spacer()
 
                     Text("\(currentIndex + 1) / \(screenshotURLs.count)")
-                        .font(.system(size: 13, weight: .semibold, design: .rounded))
+                        .font(.subheadline.weight(.semibold))
                         .monospacedDigit()
                         .foregroundStyle(.white)
                         .padding(.horizontal, 12)
                         .padding(.vertical, 8)
-                        .background(.ultraThinMaterial, in: Capsule())
+                        .background(.black.opacity(0.8), in: Capsule())
+                        .accessibilityLabel("Screenshot \(currentIndex + 1) of \(screenshotURLs.count)")
                 }
                 .padding(.horizontal, 18)
                 .padding(.top, 10)
