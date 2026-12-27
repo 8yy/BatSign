@@ -50,6 +50,7 @@ struct ExtendedTabbarView: View {
 				}
 			}
 		}
+		.tint(Color.primary)
 		.tabViewStyle(.sidebarAdaptable)
 		.tabViewCustomization($customization)
 		.onChange(of: _tabSelection.selection) { _ in BSHaptics.tap() }

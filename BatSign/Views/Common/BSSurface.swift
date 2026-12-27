@@ -52,26 +52,14 @@ enum BSGlassLevel: Double, CaseIterable, Identifiable {
         switch self {
         case .fullyTinted: return .localized("Opaque chrome with no material blur.")
         case .tinted: return .localized("A dense surface with a restrained material finish.")
-        case .standard: return .localized("Balanced system glass with a readable surface.")
-        case .clear: return .localized("Lighter material with a bounded neutral backing.")
-        case .ultraClear: return .localized("The lightest app preset, with a readable neutral backing.")
+        case .standard: return .localized("The system default for Liquid Glass.")
+        case .clear: return .localized("Nearly transparent, for colourful screens.")
+        case .ultraClear: return .localized("Maximum transparency.")
         }
     }
 
-    /// Bounded neutral backing, not blur radius or a system transparency setting.
-    var fillOpacity: Double {
-        switch self {
-        case .fullyTinted: return 1
-        case .tinted: return 0.99
-        case .standard: return 0.98
-        case .clear: return 0.97
-        case .ultraClear: return 0.96
-        }
-    }
-
-    // Legacy preview consumers can keep these dimensionless properties.
-    var opacityScale: Double { fillOpacity }
-    var blurScale: Double { 1 - rawValue * 0.5 }
+    var opacityScale: Double { 1.6 - 1.1 * rawValue }
+    var blurScale: Double { 0.5 + 0.8 * rawValue }
 }
 
 // MARK: - Shared surface recipes
@@ -88,7 +76,15 @@ enum BSSurface {
     }
 
     static var glassFill: Color { glassFill(at: level) }
-    static func glassFill(at level: BSGlassLevel) -> Color { BS.cardFill.opacity(level.fillOpacity) }
+    static func glassFill(at level: BSGlassLevel) -> Color {
+        let lightAlpha = min(0.9, 0.6 * level.opacityScale)
+        let darkAlpha = min(0.8, 0.41 * level.opacityScale)
+        return Color(uiColor: UIColor { traits in
+            traits.userInterfaceStyle == .dark
+                ? UIColor.black.withAlphaComponent(darkAlpha)
+                : UIColor.white.withAlphaComponent(lightAlpha)
+        })
+    }
 
     static var glassMaterial: Material { material(at: level) }
     static func material(at level: BSGlassLevel) -> Material {
@@ -113,9 +109,8 @@ enum BSSurface {
     static let radiusSmall: CGFloat = 12
 }
 
-/// All panel, pill and circle surfaces share accessibility and level handling.
-/// Material pixels depend on the backdrop; token contrast tests cover the
-/// neutral surfaces and opaque fallback, not arbitrary composited glass pixels.
+/// Native glass draws directly behind the content without an opaque backing.
+/// Accessibility requests retain the opaque, high-contrast fallback.
 struct BSAccessibleGlassModifier<S: InsettableShape>: ViewModifier {
     let shape: S
     var interactive = false
@@ -126,45 +121,35 @@ struct BSAccessibleGlassModifier<S: InsettableShape>: ViewModifier {
     private var level: BSGlassLevel { BSGlassLevel(rawValue: storedLevel) ?? .standard }
     private var opaque: Bool { reduceTransparency || contrast == .increased || level == .fullyTinted }
 
-    @ViewBuilder
-    private var surface: some View {
-        if opaque {
-            shape.fill(BS.cardFill)
-        } else if #available(iOS 26.0, *) {
-            // Native regular glass remains the standard recipe. A neutral
-            // backing bounds backdrop changes; clear is reserved for the last preset.
-            shape.fill(BSSurface.glassFill(at: level))
-                .glassEffect(nativeGlass, in: shape)
-        } else {
-            shape.fill(BSSurface.material(at: level))
-                .overlay(shape.fill(BSSurface.glassFill(at: level)))
-        }
-    }
-
     @available(iOS 26.0, *)
     private var nativeGlass: Glass {
         let glass: Glass
         switch level {
-        case .fullyTinted, .tinted: glass = .regular.tint(BS.cardFill.opacity(0.25))
-        case .standard: glass = .regular
-        case .clear: glass = .regular.tint(BS.cardFill.opacity(0.08))
-        case .ultraClear: glass = .clear
+        case .fullyTinted, .tinted, .standard: glass = .regular
+        case .clear, .ultraClear: glass = .clear
         }
         return interactive ? glass.interactive() : glass
     }
 
+    @ViewBuilder
     func body(content: Content) -> some View {
-        content
-            .background { surface }
-            .overlay {
-                if interactive || contrast == .increased {
-                    shape.strokeBorder(BS.controlStroke, lineWidth: contrast == .increased ? 1.5 : 1)
-                        .allowsHitTesting(false)
-                } else if #unavailable(iOS 26.0) {
-                    shape.strokeBorder(BS.strokeSoft, lineWidth: 0.5)
-                        .allowsHitTesting(false)
+        if opaque {
+            content
+                .background(BS.cardFill, in: shape)
+                .overlay {
+                    if contrast == .increased {
+                        shape.strokeBorder(BS.controlStroke, lineWidth: 1.5)
+                            .allowsHitTesting(false)
+                    }
                 }
-            }
+        } else if #available(iOS 26.0, *) {
+            content.glassEffect(nativeGlass, in: shape)
+        } else {
+            content
+                .background(BSSurface.material(at: level), in: shape)
+                .background(shape.fill(BSSurface.glassFill(at: level)))
+                .overlay(shape.strokeBorder(BSSurface.rim, lineWidth: 0.6).allowsHitTesting(false))
+        }
     }
 }
 

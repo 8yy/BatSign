@@ -47,13 +47,17 @@ enum TabEnum: String, CaseIterable, Hashable {
 
 	@ViewBuilder
 	static func view(for tab: TabEnum) -> some View {
-		switch tab {
-		case .activity: BSActivityView()
-		case .sources: BSSourcesView()
-		case .apps: BSAppsHubView()
-		case .settings: SettingsView()
-		case .updates: UpdatesView()
+		Group {
+			switch tab {
+			case .activity: BSActivityView()
+			case .sources: BSSourcesView()
+			case .apps: BSAppsHubView()
+			case .settings: SettingsView()
+			case .updates: UpdatesView()
+			}
 		}
+		.tint(BS.accentText)
+		.foregroundStyle(BS.primary, BS.secondary, BS.tertiary)
 	}
 
 	/// Exactly the three destinations in the reference design, in its tab order.

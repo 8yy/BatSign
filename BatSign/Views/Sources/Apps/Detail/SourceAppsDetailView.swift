@@ -23,6 +23,18 @@ import NimbleViews
 import Nuke
 import NukeUI
 
+/// Native-glass systems own the navigation material throughout push and pop.
+private struct BSAppDetailLegacyBarMaterial: ViewModifier {
+	@ViewBuilder
+	func body(content: Content) -> some View {
+		if #available(iOS 26.0, *) {
+			content
+		} else {
+			content.toolbarBackground(.ultraThinMaterial, for: .navigationBar)
+		}
+	}
+}
+
 // MARK: - Scroll reporting
 
 /// The app page's scroll offset, published out of the content so the bar can
@@ -138,7 +150,7 @@ struct SourceAppsDetailView: View {
 						.onChange(of: geometry.size.width) { _pageWidth = $0 }
 				}
 			}
-			.toolbarBackground(.ultraThinMaterial, for: .navigationBar)
+			.modifier(BSAppDetailLegacyBarMaterial())
 			.toolbarBackground(_showsBarIdentity ? .visible : .hidden, for: .navigationBar)
 		.task(id: app.id) {
 			// Whatever the source already published is known before the page is
@@ -193,7 +205,7 @@ struct SourceAppsDetailView: View {
 							.accessibilityLabel("Share")
 						}
 					}
-					.sharedBackgroundVisibility(.hidden)
+					.sharedBackgroundVisibility(_showsBarIdentity ? .hidden : .automatic)
 				} else {
 					ToolbarItem(placement: .topBarTrailing) {
 						if _showsBarIdentity {
@@ -248,10 +260,9 @@ extension SourceAppsDetailView {
 								.foregroundStyle(BSStore.secondary)
 						}
 					}
-					Text(whatsNew.notes)
+					ExpandableText(text: whatsNew.notes, lineLimit: 2, moreTitle: "View More", lessTitle: "View Less")
 						.font(.subheadline)
 						.foregroundStyle(BSStore.secondary)
-						.fixedSize(horizontal: false, vertical: true)
 
 					if let versions = app.versions, versions.count > 1 {
 						NavigationLink {
@@ -637,7 +648,7 @@ struct BSAppBarIcon: View {
 	let shows: Bool
 
 	var body: some View {
-		WSAppIcon(url: url, size: 28, cornerRadius: BS.iconRadius(28))
+		WSAppIcon(url: url, size: 32, cornerRadius: BS.iconRadius(32))
 			.opacity(shows ? 1 : 0)
 			.animation(.easeInOut(duration: 0.18), value: shows)
 			.accessibilityHidden(!shows)

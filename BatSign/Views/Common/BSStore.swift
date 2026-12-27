@@ -376,9 +376,8 @@ struct BSStoreRow: View {
 
 	private var subtitle: String {
 		let sourceName = repository.name ?? storedSource.name ?? sourceURL?.host ?? "Source"
-		let detail = [app.category, app.developer].compactMap { $0?.trimmingCharacters(in: .whitespacesAndNewlines) }.first { !$0.isEmpty }
-		guard let detail, detail != sourceName else { return sourceName }
-		return "\(detail) · \(sourceName)"
+		guard let version = app.currentVersion?.trimmingCharacters(in: .whitespacesAndNewlines), !version.isEmpty else { return sourceName }
+		return "\(version) · \(sourceName)"
 	}
 }
 
@@ -994,13 +993,9 @@ struct BSGetPill: View {
 
 	// MARK: Metrics
 
-	/// Whether the toolbar's own glass is the surface for this pill.
-	///
-	/// True only for the bar on 26: below that the system draws no surface
-	/// around a toolbar item, so the app's fallback material is the only one
-	/// there is.
-	private var _leavesSurfaceToTheSystem: Bool {
-		guard inBar else { return false }
+		/// App-page actions own separate glass capsules instead of sharing one toolbar surface.
+		private var _leavesSurfaceToTheSystem: Bool {
+			guard inBar, !appPageStyle else { return false }
 		if #available(iOS 26.0, *) { return true }
 		return false
 	}
@@ -1012,7 +1007,20 @@ struct BSGetPill: View {
 	private var _ringBoxWidth: CGFloat { compact ? 32 : 36 }
 	/// The store's own side padding on its button. Wide enough that "GET"
 	/// reads as a control and not as a word.
-	private var _labelInset: CGFloat { compact ? 16 : 18 }
+		private var _labelInset: CGFloat { compact ? 16 : 18 }
+		private var _usesProminentGet: Bool { appPageStyle && (state == .get || state == .signing) }
+
+		@ViewBuilder
+		private var _getGlass: some View {
+			if #available(iOS 26.0, *),
+			   !UIAccessibility.isReduceTransparencyEnabled,
+			   !UIAccessibility.isDarkerSystemColorsEnabled {
+				Color.clear.glassEffect(.regular.tint(BS.accent).interactive(), in: Capsule())
+			} else {
+				Capsule().fill(BS.accent)
+			}
+		}
+
 
 	var body: some View {
 		Group {
@@ -1025,12 +1033,12 @@ struct BSGetPill: View {
 					Button(title, action: _act)
 						.font(.system(size: 15, weight: .semibold))
 						.tracking(0.4)
-						.foregroundStyle(appPageStyle && (state == .get || state == .signing) ? Color.white : BSStore.blue)
+						.foregroundStyle(_usesProminentGet ? BS.onAccent : BSStore.blue)
 						.padding(.horizontal, 18)
-						.frame(height: 30)
+						.frame(minHeight: _height)
 						.background {
-							if appPageStyle && (state == .get || state == .signing) {
-								Capsule().fill(BS.accent)
+							if _usesProminentGet {
+								_getGlass
 							} else if !_leavesSurfaceToTheSystem {
 								Color.clear.bsGlassCapsule(interactive: true)
 							}
@@ -1171,8 +1179,8 @@ struct BSGetPill: View {
 		// as a background, the word decides the width.
 		_content
 			.background {
-				if appPageStyle && (state == .get || state == .signing) {
-					Capsule().fill(BS.accent)
+				if _usesProminentGet {
+					_getGlass
 				} else if !isRing, !_leavesSurfaceToTheSystem {
 					Color.clear.bsGlassCapsule(interactive: true)
 				}
@@ -1235,7 +1243,7 @@ struct BSGetPill: View {
 			Text(text)
 				.font(.subheadline.weight(.semibold))
 			.tracking(0.4)
-				.foregroundStyle(appPageStyle && (state == .get || state == .signing) ? Color.white : BSStore.blue)
+				.foregroundStyle(_usesProminentGet ? BS.onAccent : BSStore.blue)
 			.padding(.horizontal, _labelInset)
 			.frame(minHeight: _height)
 	}

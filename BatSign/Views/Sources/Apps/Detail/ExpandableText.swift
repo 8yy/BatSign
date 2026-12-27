@@ -29,7 +29,10 @@ private struct BSFullHeightKey: PreferenceKey {
 struct ExpandableText: View {
 	let text: String
 	let lineLimit: Int
+	var moreTitle: String = "More"
+	var lessTitle: String = "Less"
 
+	@Environment(\.accessibilityReduceMotion) private var reduceMotion
 	@State private var expanded: Bool = false
 	@State private var truncated: Bool = false
 	@State private var _visibleHeight: CGFloat = 0
@@ -48,18 +51,16 @@ struct ExpandableText: View {
 			Text(text)
 				.lineLimit(expanded ? nil : lineLimit)
 				.background {
-					// The measuring pair. The old version measured a line-limited
-					// copy against a hard-coded body line height — the copy was
-					// clamped by its own limit, so it never came out taller and
-					// `truncated` stayed false forever. Measuring the unlimited
-					// copy against the rendered one is the comparison that
-					// actually answers the question.
+					// Keep this reader separate: an unlimited sibling in the same
+					// background expands its layout and masks the visible height.
 					GeometryReader { proxy in
 						Color.clear
 							.preference(key: BSVisibleHeightKey.self, value: proxy.size.height)
 					}
-
+				}
+				.background {
 					Text(text)
+						.lineLimit(nil)
 						.fixedSize(horizontal: false, vertical: true)
 						.background(
 							GeometryReader { proxy in
@@ -68,6 +69,7 @@ struct ExpandableText: View {
 							}
 						)
 						.hidden()
+						.accessibilityHidden(true)
 						.allowsHitTesting(false)
 				}
 				.onPreferenceChange(BSVisibleHeightKey.self) { visible in
@@ -79,7 +81,7 @@ struct ExpandableText: View {
 					_compare(_visibleHeight, full)
 				}
 				.onTapGesture {
-					withAnimation {
+					withAnimation(reduceMotion ? nil : .default) {
 						expanded.toggle()
 					}
 				}
@@ -87,12 +89,12 @@ struct ExpandableText: View {
 			if truncated {
 				Button(action: {
 					BSHaptics.tap()
-					withAnimation {
+					withAnimation(reduceMotion ? nil : .default) {
 						expanded.toggle()
 					}
 				}) {
-					Text(expanded ? .localized("Less") : .localized("More"))
-						.font(.caption)
+					Text(.localized(expanded ? lessTitle : moreTitle))
+						.font(.body)
 						.foregroundStyle(BS.accentText)
 				}
 			}

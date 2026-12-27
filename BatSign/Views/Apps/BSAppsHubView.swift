@@ -192,15 +192,12 @@ private final class BSAppsSearchAppearanceController: UIViewController {
         let primary = UIColor(BS.primary).resolvedColor(with: traits)
         let tertiary = UIColor(BS.tertiary).resolvedColor(with: traits)
         let accent = BS.accentTextUIColor(for: tintHex).resolvedColor(with: traits)
-        let fill = UIColor(BS.cardFill).resolvedColor(with: traits)
-        let boundary = UIColor(BS.controlStroke).resolvedColor(with: traits)
 
         // Guard writes: UIKit styling may invalidate layout. Repeated layout
         // callbacks must settle rather than perpetually scheduling more work.
         if field.textColor != primary { field.textColor = primary }
         if field.tintColor != accent { field.tintColor = accent }
         if searchBar.tintColor != accent { searchBar.tintColor = accent }
-        if field.backgroundColor != fill { field.backgroundColor = fill }
         if let original = field.attributedPlaceholder {
             let placeholder = NSMutableAttributedString(attributedString: original)
             placeholder.addAttribute(.foregroundColor, value: tertiary,
@@ -211,9 +208,7 @@ private final class BSAppsSearchAppearanceController: UIViewController {
                 string: text, attributes: [.foregroundColor: tertiary]
             )
         }
-        if field.layer.borderColor != boundary.cgColor { field.layer.borderColor = boundary.cgColor }
-        if field.layer.borderWidth != 1 { field.layer.borderWidth = 1 }
-        if field.layer.cornerRadius != 10 { field.layer.cornerRadius = 10 }
+        // UIKit owns the search material and its native glass edge.
 
         // Public UISearchBar image APIs preserve native hit targets and actions.
         // Original rendering prevents UIKit's low-contrast placeholder tint from

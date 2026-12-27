@@ -329,6 +329,8 @@ extension LibraryView {
 							}
 						}
 						.pickerStyle(.menu)
+						.tint(BS.onSurface)
+						.foregroundStyle(BS.onSurface)
 						.accessibilityIdentifier("activity-filter")
 					}
 					ToolbarItem(placement: .topBarTrailing) {
@@ -336,7 +338,9 @@ extension LibraryView {
 							_showInstallStatus = true
 						} label: {
 							Image(systemName: "arrow.down.app")
+								.foregroundStyle(BS.onSurface)
 						}
+						.tint(BS.onSurface)
 						.accessibilityLabel("Install status")
 						.accessibilityIdentifier("activity-install-status")
 					}

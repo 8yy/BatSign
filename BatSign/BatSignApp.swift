@@ -97,7 +97,6 @@ struct RootView: View {
 			// Plain native links use the readable accent role. Filled controls
 			// opt into BS.accent with BS.onAccent for their own surface.
 			.tint(BS.accentText)
-			.foregroundStyle(BS.primary, BS.secondary, BS.tertiary)
 			.animation(.smooth, value: downloadManager.manualDownloads.count)
 			// dear god help me
 			.fullScreenCover(isPresented: $_isLocked, onDismiss: _lockPresentationDidDismiss) {

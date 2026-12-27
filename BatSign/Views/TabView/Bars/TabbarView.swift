@@ -45,6 +45,7 @@ struct TabbarView: View {
 					.tag(tab)
 			}
 		}
+		.tint(Color.primary)
 		.onChange(of: selectedTab.selection) { _ in BSHaptics.tap() }
 	}
 }

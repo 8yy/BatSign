@@ -424,10 +424,9 @@ extension View {
 		.modifier(BSCardBoundaryModifier(cornerRadius: cornerRadius))
 	}
 
-	/// The canonical search field's SURFACE, on any content: 12/10 padding on
-	/// `BS.cardFill` at a 14 corner, a 0.5 pt hairline, and the two input
-	/// rules (no autocap, no autocorrect) so the field behaves the same way
-	/// everywhere.
+	/// The canonical search field's surface: 12/10 padding on shared native
+	/// glass at a 14 corner, with opaque accessibility fallbacks and the same
+	/// input rules (no autocap, no autocorrect) everywhere.
 	///
 	/// This is the styling half of the search field. Screens want the whole
 	/// control — leading glyph, field, clear button — and that is
@@ -441,17 +440,7 @@ extension View {
 		self
 			.padding(.horizontal, BS.searchField.paddingHorizontal)
 			.padding(.vertical, BS.searchField.paddingVertical)
-			.background(
-				RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-					.fill(BS.searchField.fill)
-			)
-			.overlay(
-				RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-					.strokeBorder(
-						BS.searchField.stroke,
-						lineWidth: BS.searchField.hairline
-					)
-			)
+			.bsGlassPanel(cornerRadius: cornerRadius, interactive: true)
 			.textInputAutocapitalization(.never)
 			.autocorrectionDisabled()
 	}
@@ -917,22 +906,34 @@ struct BSSpinner: View {
 
 struct BSPrimaryButtonStyle: ButtonStyle {
 	@Environment(\.accessibilityReduceMotion) private var reduceMotion
+	@Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+	@Environment(\.colorSchemeContrast) private var contrast
+
 	func makeBody(configuration: Configuration) -> some View {
-		configuration.label
+		let shape = RoundedRectangle(cornerRadius: BS.radiusControl, style: .continuous)
+		let label = configuration.label
 			.font(.system(.headline, design: .rounded, weight: .semibold))
 			.foregroundStyle(BS.onAccent)
 			.padding(.vertical, 15)
 			.frame(maxWidth: .infinity)
-			.background(
-				configuration.isPressed ? BS.accentDeep : BS.accent,
-				in: RoundedRectangle(cornerRadius: BS.radiusControl, style: .continuous)
-			)
-			.overlay {
-				RoundedRectangle(cornerRadius: BS.radiusControl, style: .continuous)
-					.strokeBorder(BS.controlStroke, lineWidth: 1)
+
+		return Group {
+			if reduceTransparency || contrast == .increased {
+				label.background(configuration.isPressed ? BS.accentDeep : BS.accent, in: shape)
+			} else if #available(iOS 26.0, *) {
+				label.glassEffect(.regular.tint(BS.accent).interactive(), in: shape)
+			} else {
+				label.background(configuration.isPressed ? BS.accentDeep : BS.accent, in: shape)
 			}
-			.scaleEffect(configuration.isPressed && !reduceMotion ? 0.97 : 1)
-			.animation(reduceMotion ? nil : .spring(response: 0.3, dampingFraction: 0.7), value: configuration.isPressed)
+		}
+		.overlay {
+			if contrast == .increased {
+				shape.strokeBorder(BS.controlStroke, lineWidth: 1.5)
+					.allowsHitTesting(false)
+			}
+		}
+		.scaleEffect(configuration.isPressed && !reduceMotion ? 0.97 : 1)
+		.animation(reduceMotion ? nil : .spring(response: 0.3, dampingFraction: 0.7), value: configuration.isPressed)
 	}
 }
 
