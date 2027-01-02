@@ -35,6 +35,11 @@ struct SourcePreferencesView: View {
                     }
                 }
                 .disabled(clearingCache)
+                .confirmationDialog("Clear the saved source catalogs?", isPresented: $confirmClear, titleVisibility: .visible) {
+                    Button("Clear Source Cache", role: .destructive) {
+                        clearSavedCatalogs()
+                    }
+                }
             } header: {
                 Text("Offline Catalog")
             } footer: {
@@ -56,11 +61,6 @@ struct SourcePreferencesView: View {
             }
         }
         .navigationTitle("Sources")
-        .confirmationDialog("Clear the saved source catalogs?", isPresented: $confirmClear, titleVisibility: .visible) {
-            Button("Clear Source Cache", role: .destructive) {
-                clearSavedCatalogs()
-            }
-        }
         .task { cacheBytes = await SourceFeedLoader.shared.cacheSize() }
         .onChange(of: keepOffline) { enabled in
             if !enabled { clearSavedCatalogs() }

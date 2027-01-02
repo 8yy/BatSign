@@ -8,13 +8,8 @@
 //  iOS 18+ implementation of the reference three-tab bar: Sources, Apps,
 //  Settings.
 //
-//  Selection is type, not colour — `BS.tabTint` is `.primary` by design, and
-//  the bar marks where you are with the system's filled glyph and heavier
-//  label rather than with a blue tint. A tint set on the `TabView` reaches the
-//  bar, and it reaches every screen behind the bar too, so each destination
-//  restores the app's own accent for its own subtree — toggles, pickers,
-//  progress rings, the sheets those screens present, all of it stays exactly
-//  as it was, and only the bar is neutral.
+//  The bar uses a neutral selection tint. Each destination restores the app's
+//  accent in its own subtree.
 //
 //  The bar's surface: on 26+ the system's floating Liquid Glass is the real
 //  surface and is left alone. On 18–25 this bar is still drawn by UIKit, so
@@ -24,12 +19,24 @@
 //
 
 import SwiftUI
+import UIKit
 
 @available(iOS 18, *)
 struct ExtendedTabbarView: View {
-	@Environment(\.horizontalSizeClass) var horizontalSizeClass
 	@AppStorage("BatSign.tabCustomization") var customization = TabViewCustomization()
 	@StateObject private var _tabSelection = BSTabSelection.shared
+	@Environment(\.horizontalSizeClass) private var horizontalSizeClass
+	private static let sidebarTint = BSAppearancePalette.color(light: 0x6B6B6B, dark: 0x575757)
+
+	private var tabTint: Color {
+		// UIKit can use this tint as the selected row's solid fill, including
+		// during material changes. Primary white can hide the white symbol.
+		if #available(iOS 26.0, *), UIDevice.current.userInterfaceIdiom == .pad,
+		   horizontalSizeClass == .regular {
+			return Self.sidebarTint
+		}
+		return .primary
+	}
 
 	init() {
 		// iOS 18 through 25 draw this bar with UIKit appearances exactly as the
@@ -42,15 +49,22 @@ struct ExtendedTabbarView: View {
 	var body: some View {
 		TabView(selection: $_tabSelection.selection) {
 			ForEach(TabEnum.defaultTabs, id: \.self) { tab in
-				Tab(value: tab) {
-					TabEnum.view(for: tab)
-				} label: {
-					Image(systemName: tab.icon)
-						.accessibilityLabel(tab.title)
+				if UIDevice.current.userInterfaceIdiom == .pad {
+					// An accessibility label on a symbol does not supply a sidebar title.
+					Tab(tab.title, systemImage: tab.icon, value: tab) {
+						TabEnum.view(for: tab)
+					}
+				} else {
+					Tab(value: tab) {
+						TabEnum.view(for: tab)
+					} label: {
+						Image(systemName: tab.icon)
+							.accessibilityLabel(tab.title)
+					}
 				}
 			}
 		}
-		.tint(Color.primary)
+		.tint(tabTint)
 		.tabViewStyle(.sidebarAdaptable)
 		.tabViewCustomization($customization)
 		.onChange(of: _tabSelection.selection) { _ in BSHaptics.tap() }

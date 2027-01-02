@@ -17,6 +17,7 @@ struct LibraryView: View {
 	var embeddedInAppsHub = false
 	var embeddedInActivity = false
 	private var _usesParentNavigation: Bool { embeddedInAppsHub || embeddedInActivity }
+	@Environment(\.dynamicTypeSize) private var _dynamicTypeSize
 	@ObservedObject private var _downloadManager = DownloadManager.shared
 	@ObservedObject private var _activityLog = ActivityLog.shared
 	@ObservedObject private var _externalImports = ExternalIPAImport.shared
@@ -171,7 +172,11 @@ struct LibraryView: View {
 
 	private func _applyActivityLibraryRequest() {
 		guard embeddedInActivity else { return }
-		_selectedActivityScope = _tabSelection.activityLibraryScope == "imported" ? .imported : .all
+		switch _tabSelection.activityLibraryScope {
+		case "signed": _selectedActivityScope = .signed
+		case "imported": _selectedActivityScope = .imported
+		default: _selectedActivityScope = .all
+		}
 	}
 }
 
@@ -276,6 +281,7 @@ extension LibraryView {
 					.padding(.horizontal, 16)
 					.padding(.top, 8)
 					.padding(.bottom, 28)
+					.bsReadableWidth()
 				}
 			} else {
 				ScrollView {
@@ -297,6 +303,7 @@ extension LibraryView {
 					.padding(.horizontal, 16)
 					.padding(.top, 4)
 					.padding(.bottom, 28)
+					.bsReadableWidth()
 				}
 			}
 		}
@@ -636,6 +643,7 @@ private struct _URLImportSheet: View {
 						.foregroundStyle(.secondary)
 						.accessibilityHidden(true)
 					TextField(.localized("https://…"), text: $address)
+						.accessibilityLabel("App package URL")
 						.keyboardType(.URL)
 						.textInputAutocapitalization(.never)
 						.autocorrectionDisabled()
@@ -868,6 +876,49 @@ extension LibraryView {
 
 	@ViewBuilder
 	private func _appCard(_ app: any AppInfoPresentable) -> some View {
+		Group {
+			if _dynamicTypeSize.isAccessibilitySize {
+				_stackedAppCardContent(app)
+			} else {
+				ViewThatFits(in: .horizontal) {
+					HStack(spacing: 14) {
+						_appCardIdentity(app)
+						Spacer(minLength: 0)
+						if !_isSelecting { _actionPill(app) }
+					}
+					_stackedAppCardContent(app)
+				}
+			}
+		}
+		.frame(maxWidth: .infinity, alignment: .leading)
+		.padding(14)
+		.bsCard()
+		.overlay(
+			RoundedRectangle(cornerRadius: BS.radiusCard, style: .continuous)
+				.strokeBorder(
+					_isSelecting && _isPicked(app) ? BS.accentText : .clear,
+					lineWidth: 1.5
+				)
+		)
+		.contentShape(Rectangle())
+		.onLongPressGesture(minimumDuration: 0.5) {
+			_openAppOptions(app)
+		}
+		.accessibilityAction(named: "App Options") {
+			_openAppOptions(app)
+		}
+		.animation(.snappy(duration: 0.2), value: _isSelecting)
+		.animation(.snappy(duration: 0.2), value: _selection)
+	}
+
+	private func _stackedAppCardContent(_ app: any AppInfoPresentable) -> some View {
+		VStack(alignment: .leading, spacing: 12) {
+			_appCardIdentity(app)
+			if !_isSelecting { _actionPill(app) }
+		}
+	}
+
+	private func _appCardIdentity(_ app: any AppInfoPresentable) -> some View {
 		HStack(spacing: 14) {
 			// While apps are being picked, the row's leading edge is the picker and
 			// the pill on its trailing edge goes away: a row in this mode answers
@@ -906,40 +957,13 @@ extension LibraryView {
 				Text(app.name ?? "Unknown")
 					.font(.body.weight(.semibold))
 					.foregroundStyle(.primary)
-					.lineLimit(1)
 				Text(verbatim: app.version ?? "")
 					.font(.caption)
 					.foregroundStyle(.secondary)
-					.lineLimit(1)
 			}
-
-			Spacer()
-
-			if !_isSelecting {
-				_actionPill(app)
-			}
+			.fixedSize(horizontal: false, vertical: true)
 		}
-		.padding(14)
-		.background(
-			RoundedRectangle(cornerRadius: BS.radiusCard, style: .continuous)
-				.fill(BS.cardFill)
-		)
-		.overlay(
-			RoundedRectangle(cornerRadius: BS.radiusCard, style: .continuous)
-				.strokeBorder(
-					_isSelecting && _isPicked(app) ? BS.accent.opacity(0.55) : .clear,
-					lineWidth: 1.5
-				)
-		)
-		.contentShape(Rectangle())
-		.onLongPressGesture(minimumDuration: 0.5) {
-			_openAppOptions(app)
-		}
-		.accessibilityAction(named: "App Options") {
-			_openAppOptions(app)
-		}
-		.animation(.snappy(duration: 0.2), value: _isSelecting)
-		.animation(.snappy(duration: 0.2), value: _selection)
+		.layoutPriority(1)
 	}
 
 	@ViewBuilder

@@ -156,19 +156,8 @@ struct BSStoryCard: View {
 			banner
 			infoStrip
 		}
-			.background {
-				RoundedRectangle(cornerRadius: 24, style: .continuous)
-					.fill(BSSurface.glassMaterial)
-					.overlay {
-						RoundedRectangle(cornerRadius: 24, style: .continuous).fill(BSSurface.glassFill)
-					}
-			}
-			.overlay {
-				RoundedRectangle(cornerRadius: 24, style: .continuous)
-					.strokeBorder(BSSurface.rim.opacity(0.9), lineWidth: 0.8)
-			}
 			.clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
-			.shadow(color: tint.opacity(0.22), radius: 18, y: 8)
+			.bsGlassPanel(cornerRadius: 24)
 		.task(id: bannerCandidate) {
 			guard let candidate = bannerCandidate else {
 				wideBanner = nil
@@ -1008,19 +997,6 @@ struct BSGetPill: View {
 	/// The store's own side padding on its button. Wide enough that "GET"
 	/// reads as a control and not as a word.
 		private var _labelInset: CGFloat { compact ? 16 : 18 }
-		private var _usesProminentGet: Bool { appPageStyle && (state == .get || state == .signing) }
-
-		@ViewBuilder
-		private var _getGlass: some View {
-			if #available(iOS 26.0, *),
-			   !UIAccessibility.isReduceTransparencyEnabled,
-			   !UIAccessibility.isDarkerSystemColorsEnabled {
-				Color.clear.glassEffect(.regular.tint(BS.accent).interactive(), in: Capsule())
-			} else {
-				Capsule().fill(BS.accent)
-			}
-		}
-
 
 	var body: some View {
 		Group {
@@ -1033,13 +1009,11 @@ struct BSGetPill: View {
 					Button(title, action: _act)
 						.font(.system(size: 15, weight: .semibold))
 						.tracking(0.4)
-						.foregroundStyle(_usesProminentGet ? BS.onAccent : BSStore.blue)
+						.foregroundStyle(BSStore.blue)
 						.padding(.horizontal, 18)
 						.frame(minHeight: _height)
 						.background {
-							if _usesProminentGet {
-								_getGlass
-							} else if !_leavesSurfaceToTheSystem {
+							if !_leavesSurfaceToTheSystem {
 								Color.clear.bsGlassCapsule(interactive: true)
 							}
 						}
@@ -1179,9 +1153,7 @@ struct BSGetPill: View {
 		// as a background, the word decides the width.
 		_content
 			.background {
-				if _usesProminentGet {
-					_getGlass
-				} else if !isRing, !_leavesSurfaceToTheSystem {
+				if !isRing, !_leavesSurfaceToTheSystem {
 					Color.clear.bsGlassCapsule(interactive: true)
 				}
 			}
@@ -1243,7 +1215,7 @@ struct BSGetPill: View {
 			Text(text)
 				.font(.subheadline.weight(.semibold))
 			.tracking(0.4)
-				.foregroundStyle(_usesProminentGet ? BS.onAccent : BSStore.blue)
+				.foregroundStyle(BSStore.blue)
 			.padding(.horizontal, _labelInset)
 			.frame(minHeight: _height)
 	}

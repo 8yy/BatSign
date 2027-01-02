@@ -22,6 +22,7 @@
 //
 
 import SwiftUI
+import UIKit
 
 struct TabbarView: View {
 	@StateObject private var selectedTab = BSTabSelection.shared
@@ -40,7 +41,11 @@ struct TabbarView: View {
 			ForEach(TabEnum.defaultTabs, id: \.self) { tab in
 				TabEnum.view(for: tab)
 					.tabItem {
-						Image(systemName: tab.icon).accessibilityLabel(tab.title)
+						if UIDevice.current.userInterfaceIdiom == .pad {
+							Label(tab.title, systemImage: tab.icon)
+						} else {
+							Image(systemName: tab.icon).accessibilityLabel(tab.title)
+						}
 					}
 					.tag(tab)
 			}

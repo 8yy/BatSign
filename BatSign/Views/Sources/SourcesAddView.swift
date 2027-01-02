@@ -254,12 +254,21 @@ struct SourcesAddView: View {
 						_refreshFilteredRecommendedSourcesData()
 					}
 				} label: {
-					Text("Add")
+					let label = Text("Add")
 						.font(.subheadline.weight(.semibold))
-						.foregroundStyle(BS.onAccent)
 						.padding(.horizontal, 18)
 						.frame(minHeight: 32)
-						.background(BS.accent, in: Capsule())
+
+					if #available(iOS 26.0, *) {
+						label
+							.foregroundStyle(BS.onSurface)
+							.bsGlassCapsule(interactive: true)
+							.contentShape(Capsule())
+					} else {
+						label
+							.foregroundStyle(BS.onAccent)
+							.background(BS.accent, in: Capsule())
+					}
 				}
 				.buttonStyle(.plain)
 				.accessibilityLabel(Text(entry.data.name ?? "Add"))

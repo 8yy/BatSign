@@ -148,16 +148,25 @@ struct InstallPreviewView: View {
 						BSHaptics.tap()
 						UIApplication.openApp(with: receipt.bundleID)
 				} label: {
-					HStack(spacing: 6) {
+					let label = HStack(spacing: 6) {
 						Image(systemName: "arrow.up.forward.app")
 							.accessibilityHidden(true)
 						Text(.localized("Open"))
 					}
 					.font(.subheadline.weight(.semibold))
-					.foregroundStyle(BS.onAccent)
 					.padding(.horizontal, 16)
 					.padding(.vertical, 8)
-					.background(BS.accent, in: Capsule())
+
+					if #available(iOS 26.0, *) {
+						label
+							.foregroundStyle(BS.onSurface)
+							.bsGlassCapsule(interactive: true)
+							.contentShape(Capsule())
+					} else {
+						label
+							.foregroundStyle(BS.onAccent)
+							.background(BS.accent, in: Capsule())
+					}
 				}
 				.accessibilityHint(.localized("Opens the app on this device."))
 				.compatTransition()

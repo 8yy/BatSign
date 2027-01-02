@@ -28,9 +28,8 @@ struct StorageView: View {
 	@State private var _isCleaning = false
 	@State private var _cleanedMessage: String?
 	@State private var _pendingCleanup: CleanupAction?
-	@State private var _showCleanupConfirmation = false
 
-	private enum CleanupAction { case superseded, duplicates, archives }
+	private enum CleanupAction: Equatable { case superseded, duplicates, archives }
 	/// The size walk runs off the main thread, so this says whether one is in
 	/// flight, and the token decides which walk is allowed to publish.
 	@State private var _isCalculatingSizes = false
@@ -74,25 +73,6 @@ struct StorageView: View {
 		.bsScreen()
 		.scrollIndicators(.hidden)
 		.navigationTitle(.localized("Storage"))
-		.confirmationDialog(
-			.localized("Remove stored files?"),
-			isPresented: $_showCleanupConfirmation,
-			titleVisibility: .visible
-		) {
-			Button(.localized("Remove"), role: .destructive) {
-				guard !_isCleaning else { return }
-				switch _pendingCleanup {
-				case .superseded: _cleanSuperseded()
-				case .duplicates: _cleanDuplicates()
-				case .archives: _clearArchives()
-				case nil: break
-				}
-				_pendingCleanup = nil
-			}
-			Button(.localized("Cancel"), role: .cancel) { _pendingCleanup = nil }
-		} message: {
-			Text(.localized("This permanently removes the selected stored copies or archives. Apps are matched only by exact bundle identifier; the latest sign date is kept, including ties."))
-		}
 		.onAppear { _refreshSizes() }
 		.onDisappear { _sizesTask?.cancel() }
 	}
@@ -142,11 +122,9 @@ extension StorageView {
 					title: .localized("Remove Superseded Copies"),
 					subtitle: .localized("%lld old copies", arguments: _supersededCount),
 					systemImage: "arrow.3.trianglepath",
-					isEnabled: !_isCleaning && _supersededCount > 0
-				) {
-					_pendingCleanup = .superseded
-					_showCleanupConfirmation = true
-				}
+					isEnabled: !_isCleaning && _supersededCount > 0,
+					action: .superseded
+				)
 
 				_Hairline()
 
@@ -154,11 +132,9 @@ extension StorageView {
 					title: .localized("Remove Imported Duplicates"),
 					subtitle: .localized("%lld imported duplicates", arguments: _duplicateCount),
 					systemImage: "square.stack.3d.up.slash",
-					isEnabled: !_isCleaning && _duplicateCount > 0
-				) {
-					_pendingCleanup = .duplicates
-					_showCleanupConfirmation = true
-				}
+					isEnabled: !_isCleaning && _duplicateCount > 0,
+					action: .duplicates
+				)
 
 				_Hairline()
 
@@ -166,11 +142,9 @@ extension StorageView {
 					title: .localized("Clear Archives"),
 					subtitle: ByteCountFormatter.string(fromByteCount: _sizes[.archives] ?? 0, countStyle: .file),
 					systemImage: "archivebox",
-					isEnabled: !_isCleaning && (_sizes[.archives] ?? 0) > 0
-				) {
-					_pendingCleanup = .archives
-					_showCleanupConfirmation = true
-				}
+					isEnabled: !_isCleaning && (_sizes[.archives] ?? 0) > 0,
+					action: .archives
+				)
 			}
 			.bsCard(cornerRadius: BS.radiusCard)
 		}
@@ -272,10 +246,10 @@ extension StorageView {
 		subtitle: String,
 		systemImage: String,
 		isEnabled: Bool,
-		action: @escaping () -> Void
+		action: CleanupAction
 	) -> some View {
 		Button {
-			action()
+			_pendingCleanup = action
 		} label: {
 			HStack(spacing: 12) {
 				Image(systemName: systemImage)
@@ -313,6 +287,26 @@ extension StorageView {
 		.accessibilityHint(isEnabled
 						   ? .localized("Shows a confirmation before removing files.")
 						   : .localized("Nothing to remove right now."))
+		.confirmationDialog(
+			.localized("Remove stored files?"),
+			isPresented: Binding(
+				get: { _pendingCleanup == action },
+				set: { if !$0, _pendingCleanup == action { _pendingCleanup = nil } }
+			),
+			titleVisibility: .visible
+		) {
+			Button(.localized("Remove"), role: .destructive) {
+				guard !_isCleaning else { return }
+				switch action {
+				case .superseded: _cleanSuperseded()
+				case .duplicates: _cleanDuplicates()
+				case .archives: _clearArchives()
+				}
+			}
+			Button(.localized("Cancel"), role: .cancel) {}
+		} message: {
+			Text(.localized("This permanently removes the selected stored copies or archives. Apps are matched only by exact bundle identifier; the latest sign date is kept, including ties."))
+		}
 	}
 }
 

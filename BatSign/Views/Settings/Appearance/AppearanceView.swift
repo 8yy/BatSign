@@ -96,7 +96,7 @@ struct AppearanceView: View {
 		}
 		.formStyle(.grouped)
 		.scrollContentBackground(.hidden)
-		.background(BS.screen.ignoresSafeArea())
+		.background(BS.groupedScreen.ignoresSafeArea())
 		.tint(BS.accentText)
 		.navigationTitle(.localized("Appearance"))
 		.navigationBarTitleDisplayMode(.inline)
@@ -182,7 +182,7 @@ private struct BSThemePreview: View {
 		VStack(alignment: .leading, spacing: 7) {
 			Capsule().fill(dark ? Color.white : Color.black).frame(width: 18, height: 4)
 			RoundedRectangle(cornerRadius: 4)
-				.fill(dark ? Color(white: 0.24) : Color.white)
+				.fill(dark ? Color(bsHex: BSAppearancePalette.darkCardHex) : Color.white)
 				.frame(height: 24)
 			Capsule().fill(dark ? Color(white: 0.65) : Color(white: 0.35)).frame(height: 4)
 			Capsule().fill(BS.accent).frame(width: 20, height: 7)
@@ -190,7 +190,7 @@ private struct BSThemePreview: View {
 		}
 		.padding(10)
 		.frame(maxWidth: .infinity, maxHeight: .infinity)
-		.background(dark ? Color(white: 0.08) : Color(white: 0.93))
+		.background(dark ? Color.black : Color.white)
 	}
 }
 

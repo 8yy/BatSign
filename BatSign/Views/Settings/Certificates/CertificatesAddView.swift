@@ -53,8 +53,26 @@ struct CertificatesAddView: View {
 					_importButton(.localized("Import Certificate File"), file: _p12URL) {
 						_isImportingP12Presenting = true
 					}
+					.sheet(isPresented: $_isImportingP12Presenting) {
+						FileImporterRepresentableView(allowedContentTypes: [UTType.p12]) { urls in
+							_isImportingP12Presenting = false
+							guard let selectedFileURL = urls.first else { return }
+							_p12URL = selectedFileURL
+							_isFromKsign = false
+						}
+						.ignoresSafeArea()
+					}
 					_importButton(.localized("Import Provisioning File"), file: _provisionURL) {
 						_isImportingMobileProvisionPresenting = true
+					}
+					.sheet(isPresented: $_isImportingMobileProvisionPresenting) {
+						FileImporterRepresentableView(allowedContentTypes: [UTType.mobileProvision]) { urls in
+							_isImportingMobileProvisionPresenting = false
+							guard let selectedFileURL = urls.first else { return }
+							_provisionURL = selectedFileURL
+							_isFromKsign = false
+						}
+						.ignoresSafeArea()
 					}
 				} header: {
 					Text(.localized("Files"))
@@ -98,22 +116,6 @@ struct CertificatesAddView: View {
 					.accessibilityLabel(.localized("Save"))
 					.accessibilityValue(saveButtonDisabled || _isSavingCertificate ? String.localized("Unavailable") : String.localized("Available"))
 				}
-			}
-			.sheet(isPresented: $_isImportingP12Presenting) {
-				FileImporterRepresentableView(allowedContentTypes: [UTType.p12]) { urls in
-					guard let selectedFileURL = urls.first else { return }
-					_p12URL = selectedFileURL
-					_isFromKsign = false
-				}
-				.ignoresSafeArea()
-			}
-			.sheet(isPresented: $_isImportingMobileProvisionPresenting) {
-				FileImporterRepresentableView(allowedContentTypes: [UTType.mobileProvision]) { urls in
-					guard let selectedFileURL = urls.first else { return }
-					_provisionURL = selectedFileURL
-					_isFromKsign = false
-				}
-				.ignoresSafeArea()
 			}
 			.alert(isPresented: $_isAlertPresenting) {
 				Alert(

@@ -44,9 +44,9 @@ enum BS {
 	static func accentTextUIColor(for hex: String?) -> UIColor { BSAppearancePalette.accentTextUIColor(for: hex) }
 	static let onAccent = Color.white
 
-	static let primary = BSAppearancePalette.color(light: 0x171B24, dark: 0xF5F7FC, highLight: 0x000000, highDark: 0xFFFFFF)
-	static let secondary = BSAppearancePalette.color(light: 0x424A59, dark: 0xC0C8D6, highLight: 0x252B35, highDark: 0xE2E7F0)
-	static let tertiary = BSAppearancePalette.color(light: 0x565F70, dark: 0xABB6C8, highLight: 0x303846, highDark: 0xD2DBE9)
+	static let primary = BSAppearancePalette.color(light: 0x000000, dark: 0xFFFFFF)
+	static let secondary = BSAppearancePalette.color(light: 0x444444, dark: 0xC7C7C7, highLight: 0x262626, highDark: 0xE6E6E6)
+	static let tertiary = BSAppearancePalette.color(light: 0x595959, dark: 0xB5B5B5, highLight: 0x343434, highDark: 0xD9D9D9)
 	static let onSurface = primary
 	static let tabTint = primary
 
@@ -59,13 +59,15 @@ enum BS {
 	static let dangerFill = BSAppearancePalette.color(light: 0xB42332, dark: 0xB42332, highLight: 0x8C1322, highDark: 0x8C1322)
 
 	/// Essential boundaries are opaque; decorative dividers intentionally remain quiet.
-	static let controlStroke = BSAppearancePalette.color(light: 0x798293, dark: 0x8D99AD, highLight: 0x424A59, highDark: 0xD2DBE9)
+	static let controlStroke = BSAppearancePalette.color(light: 0x808080, dark: 0x989898, highLight: 0x444444, highDark: 0xD9D9D9)
 	static let stroke = controlStroke
-	static let strokeSoft = BSAppearancePalette.color(light: 0xD8DDE6, dark: 0x3D4553, highLight: 0x798293, highDark: 0x8D99AD)
-	static let cardFill = BSAppearancePalette.color(light: 0xFFFFFF, dark: 0x1C2027)
+	static let strokeSoft = BSAppearancePalette.color(light: 0xDDDDDD, dark: 0x434343, highLight: 0x808080, highDark: 0x989898)
+	static let cardFill = BSAppearancePalette.color(light: 0xFFFFFF, dark: BSAppearancePalette.darkCardHex)
 	static let cardFillFaded = cardFill
 	static var chipFill: Color { BSAppearancePalette.elevatedCard() }
-	static let screen = BSAppearancePalette.color(light: 0xF2F3F7, dark: 0x0B0D11)
+	static let screen = BSAppearancePalette.color(light: 0xFFFFFF, dark: 0x000000)
+	/// Grouped forms still separate white rows from the surrounding canvas.
+	static let groupedScreen = BSAppearancePalette.color(light: 0xF2F2F2, dark: 0x000000)
 
 	// Radii — the kit's scale, through the surface system.
 	static let radiusCard: CGFloat = BSSurface.radiusCard
@@ -159,7 +161,13 @@ private struct BSGlassSheetModifier: ViewModifier {
 
 	@ViewBuilder
 	func body(content: Content) -> some View {
-		if #available(iOS 16.4, *) {
+		if #available(iOS 26.0, *) {
+			// Keep the system sheet material and corner treatment on Liquid Glass systems.
+			outsideTapContent(content)
+				.environment(\.bsIsSheet, true)
+				.scrollContentBackground(.hidden)
+				.presentationDragIndicator(.visible)
+		} else if #available(iOS 16.4, *) {
 			outsideTapContent(content)
 				.environment(\.bsIsSheet, true)
 				.scrollContentBackground(.hidden)
@@ -640,9 +648,7 @@ struct BSSearchField: View {
 
 // MARK: - Chip selector
 
-/// One chip: `BS.chipFill` on a 12-corner box, `BSStore.secondary` type, and
-/// when it is the selected one — solid `BS.accent` with `BS.onAccent` type, so
-/// selection reads as colour and not as a tint someone mixed at the call site.
+/// Actionable chips use native glass where available and mark selection with a checkmark.
 ///
 /// The chip fires `BSHaptics.tap()` itself. Do not add a second one where you
 /// place it.
@@ -671,8 +677,18 @@ struct BSChip: View {
 		}
 	}
 
+	private var usesNativeGlass: Bool {
+		if #available(iOS 26.0, *) { return action != nil }
+		return false
+	}
+
 	private var _label: some View {
-		HStack(spacing: 6) {
+		let label = HStack(spacing: 6) {
+			if usesNativeGlass && selected {
+				Image(systemName: "checkmark")
+					.font(.caption.weight(.semibold))
+					.accessibilityHidden(true)
+			}
 			if let symbol {
 				Image(systemName: symbol)
 					.font(.system(size: 12, weight: .semibold))
@@ -683,22 +699,23 @@ struct BSChip: View {
 				.lineLimit(1)
 		}
 		.padding(.horizontal, 14)
-		.frame(minHeight: 34)
-		.foregroundStyle(selected ? BS.onAccent : BSStore.secondary)
-		.background(
-			RoundedRectangle(cornerRadius: BS.radiusSmall, style: .continuous)
-				.fill(selected ? BS.accent : BS.chipFill)
-		)
-		.overlay {
-			if action != nil {
-				RoundedRectangle(cornerRadius: BS.radiusSmall, style: .continuous)
-					.strokeBorder(BS.controlStroke, lineWidth: 1)
-					.allowsHitTesting(false)
+		.frame(minHeight: usesNativeGlass ? BS.controlHeight : 34)
+		let shape = RoundedRectangle(cornerRadius: BS.radiusSmall, style: .continuous)
+		return Group {
+			if usesNativeGlass {
+				label.foregroundStyle(BS.onSurface)
+					.modifier(BSAccessibleGlassModifier(shape: shape, interactive: true))
+			} else {
+				label.foregroundStyle(selected ? BS.onAccent : BSStore.secondary)
+					.background(shape.fill(selected ? BS.accent : BS.chipFill))
+					.overlay {
+						if action != nil {
+							shape.strokeBorder(BS.controlStroke, lineWidth: 1).allowsHitTesting(false)
+						}
+					}
 			}
 		}
-		.contentShape(
-			RoundedRectangle(cornerRadius: BS.radiusSmall, style: .continuous)
-		)
+		.contentShape(shape)
 	}
 }
 
@@ -906,30 +923,30 @@ struct BSSpinner: View {
 
 struct BSPrimaryButtonStyle: ButtonStyle {
 	@Environment(\.accessibilityReduceMotion) private var reduceMotion
-	@Environment(\.accessibilityReduceTransparency) private var reduceTransparency
 	@Environment(\.colorSchemeContrast) private var contrast
 
 	func makeBody(configuration: Configuration) -> some View {
 		let shape = RoundedRectangle(cornerRadius: BS.radiusControl, style: .continuous)
 		let label = configuration.label
 			.font(.system(.headline, design: .rounded, weight: .semibold))
-			.foregroundStyle(BS.onAccent)
 			.padding(.vertical, 15)
 			.frame(maxWidth: .infinity)
 
 		return Group {
-			if reduceTransparency || contrast == .increased {
-				label.background(configuration.isPressed ? BS.accentDeep : BS.accent, in: shape)
-			} else if #available(iOS 26.0, *) {
-				label.glassEffect(.regular.tint(BS.accent).interactive(), in: shape)
+			if #available(iOS 26.0, *) {
+				label
+					.foregroundStyle(BS.onSurface)
+					.modifier(BSAccessibleGlassModifier(shape: shape, interactive: true))
 			} else {
-				label.background(configuration.isPressed ? BS.accentDeep : BS.accent, in: shape)
-			}
-		}
-		.overlay {
-			if contrast == .increased {
-				shape.strokeBorder(BS.controlStroke, lineWidth: 1.5)
-					.allowsHitTesting(false)
+				label
+					.foregroundStyle(BS.onAccent)
+					.background(configuration.isPressed ? BS.accentDeep : BS.accent, in: shape)
+					.overlay {
+						if contrast == .increased {
+							shape.strokeBorder(BS.controlStroke, lineWidth: 1.5)
+								.allowsHitTesting(false)
+						}
+					}
 			}
 		}
 		.scaleEffect(configuration.isPressed && !reduceMotion ? 0.97 : 1)

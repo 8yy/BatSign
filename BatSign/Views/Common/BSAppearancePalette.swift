@@ -21,6 +21,9 @@ enum BSAppearancePalette {
     }
 
     static let defaultTintHex = "#0088FF"
+    static let darkCardHex: UInt32 = 0x1C1C1C
+    private static let lightWellHex: UInt32 = 0xEAEAEA
+    private static let darkElevatedHex: UInt32 = 0x303030
 
     static func accentFill() -> Color {
         Color(uiColor: UIColor { traits in
@@ -48,7 +51,7 @@ enum BSAppearancePalette {
             let dark = traits.userInterfaceStyle == .dark
             let raw = parse(hex) ?? 0x0088FF
             // Check the most demanding neutral surface, including elevated cards.
-            let background: UInt32 = dark ? 0x2A303B : 0xEAEDF3
+            let background = dark ? darkElevatedHex : lightWellHex
             return UIColor(rgb: contrastAdjusted(raw, against: background,
                 minimum: traits.accessibilityContrast == .high ? 7 : 4.5, darken: !dark))
         }
@@ -100,7 +103,7 @@ enum BSAppearancePalette {
         Color(uiColor: UIColor { traits in
             let dark = traits.userInterfaceStyle == .dark
             let elevated = traits.userInterfaceLevel == .elevated
-            return UIColor(rgb: dark ? (elevated ? 0x2A303B : 0x252B35) : (elevated ? 0xF2F3F7 : 0xEAEDF3))
+            return UIColor(rgb: dark ? (elevated ? darkElevatedHex : 0x262626) : (elevated ? 0xF2F2F2 : lightWellHex))
         })
     }
 }

@@ -50,7 +50,9 @@ enum BSGlassLevel: Double, CaseIterable, Identifiable {
 
     var detail: String {
         switch self {
-        case .fullyTinted: return .localized("Opaque chrome with no material blur.")
+        case .fullyTinted:
+            if #available(iOS 26.0, *) { return .localized("Standard system glass.") }
+            return .localized("Opaque chrome with no material blur.")
         case .tinted: return .localized("A dense surface with a restrained material finish.")
         case .standard: return .localized("The system default for Liquid Glass.")
         case .clear: return .localized("Nearly transparent, for colourful screens.")
@@ -110,7 +112,7 @@ enum BSSurface {
 }
 
 /// Native glass draws directly behind the content without an opaque backing.
-/// Accessibility requests retain the opaque, high-contrast fallback.
+/// Older systems retain the opaque accessibility fallback.
 struct BSAccessibleGlassModifier<S: InsettableShape>: ViewModifier {
     let shape: S
     var interactive = false
@@ -133,7 +135,10 @@ struct BSAccessibleGlassModifier<S: InsettableShape>: ViewModifier {
 
     @ViewBuilder
     func body(content: Content) -> some View {
-        if opaque {
+        if #available(iOS 26.0, *) {
+            // The OS handles Reduce Transparency and Increase Contrast on its own glass.
+            content.glassEffect(nativeGlass, in: shape)
+        } else if opaque {
             content
                 .background(BS.cardFill, in: shape)
                 .overlay {
@@ -142,8 +147,6 @@ struct BSAccessibleGlassModifier<S: InsettableShape>: ViewModifier {
                             .allowsHitTesting(false)
                     }
                 }
-        } else if #available(iOS 26.0, *) {
-            content.glassEffect(nativeGlass, in: shape)
         } else {
             content
                 .background(BSSurface.material(at: level), in: shape)

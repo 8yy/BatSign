@@ -21,7 +21,7 @@ struct InstallationView: View {
 			VStack(alignment: .leading, spacing: WSSpacing.sectionGap) {
 				_methodCard()
 
-				Text("The manifest and IPA stay on this iPhone. Fully Local uses an existing TLS identity that iOS already trusts.")
+				Text("Fully Local keeps the manifest and IPA on this device and uses an existing TLS identity that iOS already trusts.")
 					.font(.footnote)
 					.foregroundStyle(.secondary)
 			}

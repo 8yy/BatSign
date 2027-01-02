@@ -209,7 +209,7 @@ struct SettingsView: View {
             .listStyle(.insetGrouped)
             .listRowSpacing(0)
             .scrollContentBackground(.hidden)
-            .background(BS.screen.ignoresSafeArea())
+            .background(BS.groupedScreen.ignoresSafeArea())
             .tint(BS.accent)
             .navigationDestination(for: Route.self) { _screen($0) }
             .environment(\.defaultMinListRowHeight, 48)
@@ -261,8 +261,8 @@ extension SettingsView {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityLabel("\\(title), \\(count)")
-        .accessibilityHint("Opens \\(title.lowercased()).")
+        .accessibilityLabel(Text(.localized(title)))
+        .accessibilityValue(Text(count.formatted()))
     }
 
     @ViewBuilder
@@ -608,7 +608,7 @@ extension SettingsView {
             content().listRowBackground(BS.cardFill)
         }
         .scrollContentBackground(.hidden)
-        .background(BS.screen.ignoresSafeArea())
+        .background(BS.groupedScreen.ignoresSafeArea())
         .tint(BS.accent)
     }
 

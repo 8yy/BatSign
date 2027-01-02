@@ -3,7 +3,7 @@
 //  BatSign
 //
 //  BatSign's Apps list: the row shape from the BatSign design — icon, name,
-//  category underneath, GET pill on the trailing edge, hairline between rows —
+//  version and source underneath, GET pill on the trailing edge —
 //  and the flattened index that feeds it.
 //
 //  The index is the reason this file exists as its own type: the old search
@@ -405,8 +405,7 @@ struct BSAppRow: View {
 	}
 }
 
-/// The list itself: rows and their hairlines, nothing else. Used by the Apps tab
-/// and by search, so a result and a catalogue row can never drift apart.
+/// The list itself: rows with their own spacing. The Apps tab and search share it.
 struct BSAppList: View {
 	let items: [BSAppItem]
 
@@ -449,16 +448,6 @@ struct BSAppList: View {
 					.buttonStyle(.plain)
 				}
 
-				if item.id != items.last?.id {
-					// Inset to the row's own leading edge, the way the App Store
-					// runs its separators under the icon rather than past it.
-					// The token-backed stroke at the canonical 0.5 pt hairline —
-					// not a Divider, which draws at 1 pt and cannot be inset.
-					Rectangle()
-						.fill(BS.strokeSoft)
-						.frame(height: 0.5)
-						.padding(.leading, 16)
-				}
 			}
 		}
 	}

@@ -210,6 +210,7 @@ struct BSAppsView: View {
 				} else {
 					ScrollView {
 						BSAppList(items: _displayed)
+							.bsReadableWidth()
 							.padding(.top, 4)
 							.padding(.bottom, 28)
 					}

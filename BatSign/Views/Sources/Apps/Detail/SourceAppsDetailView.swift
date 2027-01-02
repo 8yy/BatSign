@@ -102,14 +102,16 @@ struct SourceAppsDetailView: View {
 
 	private let _coordinateSpace = "bsAppPage"
 
-	/// The store's own height for a shot: tall enough that a page reads like
-	/// the store's does, where the carousel is most of the screen. Fixed, so
-	/// the row never reflows as the individual shots arrive.
-	private let _shotHeight: CGFloat = 560
+	@State private var _viewportSize = CGSize.zero
 
-	/// The page's own width, so a wide shot can be capped to it rather than
-	/// run off a screen it was never meant to cross.
-	@State private var _pageWidth: CGFloat = 402
+	private var _shareText: String {
+		"""
+		\(app.currentName) - \(app.currentVersion ?? "0")
+		\(app.currentDescription ?? .localized("An awesome application"))
+		---
+		\(source.website?.absoluteString ?? source.name ?? "")
+		"""
+	}
 
 	private var _showsBarIdentity: Bool {
 		// Far enough that the header's own icon is behind the bar.
@@ -141,13 +143,14 @@ struct SourceAppsDetailView: View {
 			.padding(.horizontal, 16)
 			.padding(.top, 8)
 			.padding(.bottom, 40)
+			.bsReadableWidth()
 		}
 			.background { BSStoreGround() }
 			.background {
 				GeometryReader { geometry in
 					Color.clear
-						.onAppear { _pageWidth = geometry.size.width }
-						.onChange(of: geometry.size.width) { _pageWidth = $0 }
+						.onAppear { _viewportSize = geometry.size }
+						.onChange(of: geometry.size) { _viewportSize = $0 }
 				}
 			}
 			.modifier(BSAppDetailLegacyBarMaterial())
@@ -191,18 +194,10 @@ struct SourceAppsDetailView: View {
 						if _showsBarIdentity {
 								BSGetPill(sourceURL: sourceURL, repository: source, app: app, compact: true, inBar: true, appPageStyle: true, customization: $customization)
 						} else {
-							Button {
-								let shared = """
-								\(app.currentName) - \(app.currentVersion ?? "0")
-								\(app.currentDescription ?? .localized("An awesome application"))
-								---
-								\(source.website?.absoluteString ?? source.name ?? "")
-								"""
-								UIActivityViewController.show(activityItems: [shared])
-							} label: {
+							ShareLink(item: _shareText) {
 								Image(systemName: "square.and.arrow.up")
 							}
-							.accessibilityLabel("Share")
+							.accessibilityLabel("Share app")
 						}
 					}
 					.sharedBackgroundVisibility(_showsBarIdentity ? .hidden : .automatic)
@@ -211,18 +206,10 @@ struct SourceAppsDetailView: View {
 						if _showsBarIdentity {
 								BSGetPill(sourceURL: sourceURL, repository: source, app: app, compact: true, inBar: true, appPageStyle: true, customization: $customization)
 						} else {
-							Button {
-								let shared = """
-								\(app.currentName) - \(app.currentVersion ?? "0")
-								\(app.currentDescription ?? .localized("An awesome application"))
-								---
-								\(source.website?.absoluteString ?? source.name ?? "")
-								"""
-								UIActivityViewController.show(activityItems: [shared])
-							} label: {
+							ShareLink(item: _shareText) {
 								Image(systemName: "square.and.arrow.up")
 							}
-							.accessibilityLabel("Share")
+							.accessibilityLabel("Share app")
 						}
 					}
 				}
@@ -505,13 +492,11 @@ extension SourceAppsDetailView {
 	/// App Store-style screenshot rail. Each card uses its own image's natural
 	/// aspect ratio; the rail has no assumed portrait height or forced card size.
 	private func _screenshots(_ shots: [ASRepository.App.Screenshots.Shot]) -> some View {
-		let availableWidth = max(_pageWidth - 32, 1)
-		let cardWidth = min(max(availableWidth * 0.68, 200), 360)
+		let availableWidth = max(min(_viewportSize.width, BSReadableWidth.maximum) - 32, 1)
+		let cardWidth = min(availableWidth, min(max(availableWidth * 0.68, 200), 360))
+		let cardHeight = min(560, max(_viewportSize.height - 32, 1))
 
-		// Let the images determine the rail's height. A horizontal ScrollView
-		// takes the natural height of its tallest child; each card keeps its own
-		// source aspect ratio, so portrait, landscape and square shots are never
-		// forced into a shared poster-shaped frame.
+		// Fit each screenshot to the local viewport as well as the column width.
 		return ScrollView(.horizontal, showsIndicators: false) {
 			HStack(alignment: .top, spacing: 12) {
 				ForEach(shots.indices, id: \.self) { index in
@@ -519,7 +504,7 @@ extension SourceAppsDetailView {
 						_selectedScreenshotIndex = index
 						_isScreenshotPreviewPresented = true
 					} label: {
-						BSAppShotCard(shot: shots[index], width: cardWidth)
+						BSAppShotCard(shot: shots[index], maxWidth: cardWidth, maxHeight: cardHeight)
 							.contentShape(Rectangle())
 					}
 					.buttonStyle(.plain)
@@ -603,11 +588,11 @@ struct BSHairline: View {
 	}
 }
 
-/// A lightweight App Store screenshot card. Layout is stable from the first
-/// frame; Nuke performs network loading, decoding, downsampling and caching.
+/// A screenshot card fitted to the rail's proposed bounds without cropping.
 struct BSAppShotCard: View {
 	let shot: ASRepository.App.Screenshots.Shot
-	let width: CGFloat
+	let maxWidth: CGFloat
+	let maxHeight: CGFloat
 
 	static let renderWidth = 1200
 
@@ -616,27 +601,39 @@ struct BSAppShotCard: View {
 			url: AppStoreLookup.renderURL(shot.url, width: Self.renderWidth),
 			processors: [ImageProcessors.Resize(width: CGFloat(Self.renderWidth), unit: .pixels)]
 		)) { state in
-			if let image = state.image, let sourceSize = state.imageContainer?.image.size,
-			   sourceSize.width > 0, sourceSize.height > 0 {
-				image
-					.resizable()
-					.aspectRatio(sourceSize.width / sourceSize.height, contentMode: .fit)
-					.frame(width: width)
-					.transition(.opacity)
-			} else if state.error != nil {
-				Image(systemName: "photo")
-					.font(.system(size: 24))
-					.foregroundStyle(BSStore.tertiary)
-					.frame(width: width, height: 120)
-			} else {
-				ProgressView()
-					.tint(BSStore.tertiary)
-					.frame(width: width, height: 120)
+			let sourceSize = state.imageContainer?.image.size
+			let ratio = sourceSize.map { $0.width / $0.height } ?? shot.aspectRatio.map { CGFloat($0) }
+			let size = _fittedSize(aspectRatio: ratio)
+
+			Group {
+				if let image = state.image {
+					image
+						.resizable()
+						.scaledToFit()
+						.transition(.opacity)
+				} else if state.error != nil {
+					Image(systemName: "photo")
+						.font(.system(size: 24))
+						.foregroundStyle(BSStore.tertiary)
+				} else {
+					ProgressView()
+						.tint(BSStore.tertiary)
+				}
 			}
+			.frame(width: size.width, height: size.height)
 		}
-		.frame(width: width)
 		.clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
 		.accessibilityLabel("App screenshot")
+	}
+
+	private func _fittedSize(aspectRatio: CGFloat?) -> CGSize {
+		guard let aspectRatio, aspectRatio.isFinite, aspectRatio > 0 else {
+			return CGSize(width: maxWidth, height: min(maxHeight, 120))
+		}
+		return CGSize(
+			width: min(maxWidth, maxHeight * aspectRatio),
+			height: min(maxHeight, maxWidth / aspectRatio)
+		)
 	}
 }
 

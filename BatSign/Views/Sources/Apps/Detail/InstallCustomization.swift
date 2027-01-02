@@ -299,6 +299,17 @@ struct BSInstallCustomizationView: View {
                             Label("Choose Icon", systemImage: "photo")
                         }
                         .disabled(isLoadingIcon)
+                        .confirmationDialog("App Icon", isPresented: $showingIconChoices) {
+                            Button("Use Original Icon") {
+                                customization.iconData = nil
+                                customization.iconName = nil
+                            }
+                            Button("Choose from Photos") { presentingPhotos = true }
+                            Button("Choose from Files", systemImage: "folder") { showingFiles = true }
+                            Button("Cancel", role: .cancel) {}
+                        } message: {
+                            Text("Choose the icon for this installed copy.")
+                        }
                         if customization.iconData != nil {
                             Button("Use Original Icon", role: .destructive) {
                                 customization.iconData = nil
@@ -361,17 +372,6 @@ struct BSInstallCustomizationView: View {
                     })
                     .disabled(isLoadingIcon)
                 }
-            }
-            .confirmationDialog("App Icon", isPresented: $showingIconChoices) {
-                Button("Use Original Icon") {
-                    customization.iconData = nil
-                    customization.iconName = nil
-                }
-                Button("Choose from Photos") { presentingPhotos = true }
-                Button("Choose from Files", systemImage: "folder") { showingFiles = true }
-                Button("Cancel", role: .cancel) {}
-            } message: {
-                Text("Choose the icon for this installed copy.")
             }
             .photosPicker(isPresented: $presentingPhotos, selection: $photo, matching: .images)
             .fileImporter(isPresented: $showingFiles, allowedContentTypes: [.image], allowsMultipleSelection: false) { result in
